@@ -6,11 +6,19 @@ import { Button } from "@/components/ui/button";
 import type { FeaturedProduct } from "@/features/home/data/featured-products";
 
 interface ProductCardProps {
-  product: FeaturedProduct;
+  product: FeaturedProduct & {
+    isAvailable?: boolean;
+  };
+  variant?: "featured" | "shop";
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  variant = "featured",
+}: ProductCardProps) {
   const hasDiscount = Boolean(product.originalPrice);
+  const isShopCard = variant === "shop";
+  const isAvailable = product.isAvailable !== false;
 
   return (
     <article className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-lg">
@@ -24,12 +32,20 @@ export default function ProductCard({ product }: ProductCardProps) {
           alt={product.name}
           fill
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
+            !isAvailable ? "opacity-60" : ""
+          }`}
         />
 
         {hasDiscount && (
           <span className="absolute left-3 top-3 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
             Sale
+          </span>
+        )}
+
+        {isShopCard && !isAvailable && (
+          <span className="absolute bottom-3 left-3 rounded-full bg-foreground px-3 py-1 text-xs font-semibold text-background">
+            Out of Stock
           </span>
         )}
 
@@ -66,13 +82,25 @@ export default function ProductCard({ product }: ProductCardProps) {
           </span>
         </div>
 
-        <Button
-          disabled
-          className="mt-4 h-10 w-full rounded-full font-semibold"
-        >
-          <ShoppingBasket className="mr-2 size-4" />
-          Add to Cart
-        </Button>
+        {isShopCard ? (
+          <Button
+            disabled={!isAvailable}
+            className="mt-4 h-10 w-full rounded-full font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <Link href={`/shop/${product.id}`}>
+              View Details
+              <ArrowUpRight className="ml-2 size-4" />
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            disabled
+            className="mt-4 h-10 w-full rounded-full font-semibold"
+          >
+            <ShoppingBasket className="mr-2 size-4" />
+            Add to Cart
+          </Button>
+        )}
       </div>
     </article>
   );
