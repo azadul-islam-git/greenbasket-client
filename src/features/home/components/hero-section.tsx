@@ -4,9 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import { ChevronRight, Leaf, ShoppingBasket, ChevronLeft } from "lucide-react";
 import { heroSlides } from "../data/hero-slides";
 
 export default function HeroSection() {
@@ -91,15 +89,24 @@ export default function HeroSection() {
                   transition={{ delay: 0.5, duration: 0.6 }}
                   className="mt-9"
                 >
-                  <Button
-                    size="lg"
-                    className="group h-12 rounded-full bg-[#E9A83A] px-7 font-semibold text-[#26382D] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F4BD61] hover:shadow-lg"
+                  <Link
+                    href="/shop"
+                    className="group inline-flex h-14 items-center gap-5 rounded-full bg-[#E9A83A] pl-8 pr-1.5 text-base font-semibold text-[#26382D] shadow-lg shadow-black/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F4BD61] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-0 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none"
                   >
-                    <Link href="/shop">
+                    <span className="transition-[letter-spacing] duration-300 group-hover:tracking-wide">
                       {activeSlide.buttonText}
-                      <ArrowRight className="ml-2 size-4 transition-transform duration-200 group-hover:translate-x-1" />
-                    </Link>
-                  </Button>
+                    </span>
+
+                    <span
+                      aria-hidden="true"
+                      className="relative grid size-11 place-items-center overflow-hidden rounded-full bg-[#102F23] text-[#F4BD61]"
+                    >
+                      <Leaf className="absolute -top-4 left-3 size-3 fill-current transition-all duration-500 ease-in group-hover:top-2 group-hover:rotate-45 group-focus-visible:top-2 motion-reduce:hidden" />
+                      <Leaf className="absolute -top-4 right-3 size-3 fill-current transition-all delay-150 duration-500 ease-in group-hover:top-1.5 group-hover:-rotate-45 group-focus-visible:top-1.5 motion-reduce:hidden" />
+
+                      <ShoppingBasket className="size-5 transition-transform delay-300 duration-300 group-hover:translate-y-1 group-hover:scale-110 group-focus-visible:translate-y-1 motion-reduce:transform-none" />
+                    </span>
+                  </Link>
                 </motion.div>
               </div>
             </div>

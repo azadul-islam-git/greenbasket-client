@@ -84,14 +84,14 @@ export default function Navbar() {
 
   return (
     <header
-      className="sticky top-0 z-50 border-b border-border bg-background"
+      className="sticky top-0 z-50 border-b border-border bg-background px-4 sm:px-6 lg:px-8"
       // Tapping any link (logo, cart, menu items) closes the mobile menu.
       onClick={(event) => {
         if ((event.target as Element).closest("a")) setMobileMenuOpen(false);
       }}
     >
       {/* Desktop First Row / Mobile Header */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 py-4">
         {/* Logo */}
         <Logo />
 
