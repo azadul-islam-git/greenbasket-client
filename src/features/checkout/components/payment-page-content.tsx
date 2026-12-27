@@ -1,0 +1,371 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Banknote,
+  CheckCircle2,
+  CreditCard,
+  Mail,
+  MapPin,
+  Phone,
+  UserRound,
+} from "lucide-react";
+
+import useCart from "@/features/cart/hooks/use-cart";
+import type { CheckoutFormValues } from "@/features/checkout/schemas/checkout-schema";
+import type { PaymentMethod } from "@/features/checkout/types/payment";
+import { getCheckoutData } from "@/features/checkout/utils/checkout-storage";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+const CHECKOUT_CHANGE_EVENT = "greenbasket-checkout-change";
+const DELIVERY_FEE = 60;
+
+function subscribe(callback: () => void) {
+  window.addEventListener(CHECKOUT_CHANGE_EVENT, callback);
+
+  return () => {
+    window.removeEventListener(CHECKOUT_CHANGE_EVENT, callback);
+  };
+}
+
+function getDeliverySnapshot() {
+  const data = getCheckoutData();
+  return data ? JSON.stringify(data) : null;
+}
+
+function getServerSnapshot() {
+  return null;
+}
+
+const formatPrice = (price: number) =>
+  new Intl.NumberFormat("en-BD", {
+    style: "currency",
+    currency: "BDT",
+    maximumFractionDigits: 0,
+  }).format(price);
+
+export default function PaymentPageContent() {
+  const router = useRouter();
+
+  const { items, subtotal, cartCount, hasHydrated } = useCart();
+
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+
+  const [submissionMessage, setSubmissionMessage] = useState<string | null>(
+    null,
+  );
+
+  const deliverySnapshot = useSyncExternalStore(
+    subscribe,
+    getDeliverySnapshot,
+    getServerSnapshot,
+  );
+
+  const deliveryInfo: CheckoutFormValues | null = deliverySnapshot
+    ? JSON.parse(deliverySnapshot)
+    : null;
+
+  const deliveryFee = DELIVERY_FEE;
+  const total = subtotal + deliveryFee;
+
+  const handlePlaceOrder = () => {
+    setSubmissionMessage(null);
+
+    if (!deliveryInfo || items.length === 0) {
+      setSubmissionMessage(
+        "Your delivery information or cart items are missing.",
+      );
+      return;
+    }
+
+    if (paymentMethod === "online") {
+      setSubmissionMessage(
+        "Online payment is not available yet. Please choose Cash on Delivery.",
+      );
+      return;
+    }
+
+    const orderData = {
+      orderReference: `GB-${Date.now().toString().slice(-8)}`,
+      createdAt: new Date().toISOString(),
+      items,
+      deliveryInfo,
+      paymentMethod,
+      subtotal,
+      deliveryFee,
+      total,
+    };
+
+    try {
+      sessionStorage.setItem(
+        "greenbasket-pending-order",
+        JSON.stringify(orderData),
+      );
+
+      router.push("/checkout/success");
+    } catch (error) {
+      console.error("Failed to prepare order:", error);
+
+      setSubmissionMessage(
+        "Something went wrong while preparing your order. Please try again.",
+      );
+    }
+  };
+
+  if (!hasHydrated) {
+    return (
+      <section className="container mx-auto px-4 py-20 text-center">
+        <p className="text-muted-foreground">Loading your order...</p>
+      </section>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <section className="container mx-auto px-4 py-20 text-center">
+        <h1 className="font-heading text-2xl font-bold">Your cart is empty</h1>
+
+        <p className="mt-3 text-muted-foreground">
+          Add products before proceeding to payment.
+        </p>
+
+        <Button className="mt-6" onClick={() => router.push("/shop")}>
+          Continue Shopping
+        </Button>
+      </section>
+    );
+  }
+
+  if (!deliveryInfo) {
+    return (
+      <section className="container mx-auto px-4 py-20 text-center">
+        <h1 className="font-heading text-2xl font-bold">
+          Delivery information not found
+        </h1>
+
+        <p className="mt-3 text-muted-foreground">
+          Please provide your delivery information first.
+        </p>
+
+        <Button className="mt-6" onClick={() => router.push("/checkout")}>
+          Back to Checkout
+        </Button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="container mx-auto px-4 py-12">
+      <div className="mb-8">
+        <h1 className="font-heading text-3xl font-bold text-foreground">
+          Payment
+        </h1>
+
+        <p className="mt-2 text-muted-foreground">
+          Review your delivery information and order before payment.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          {/* Delivery Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Delivery Information</CardTitle>
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              <div className="flex items-start gap-3">
+                <UserRound className="mt-0.5 size-5 text-primary" />
+                <p className="text-sm font-medium">{deliveryInfo.fullName}</p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Mail className="mt-0.5 size-5 text-primary" />
+                <p className="text-sm text-muted-foreground">
+                  {deliveryInfo.email}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Phone className="mt-0.5 size-5 text-primary" />
+                <p className="text-sm text-muted-foreground">
+                  {deliveryInfo.phone}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <MapPin className="mt-0.5 size-5 text-primary" />
+
+                <div>
+                  <p className="text-sm">{deliveryInfo.address}</p>
+
+                  <p className="text-sm text-muted-foreground">
+                    {deliveryInfo.city}, {deliveryInfo.postalCode}
+                  </p>
+                </div>
+              </div>
+
+              {deliveryInfo.notes && (
+                <div className="border-t border-border pt-4">
+                  <p className="text-sm font-medium">Order Notes</p>
+
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {deliveryInfo.notes}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Payment Method */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Choose Payment Method</CardTitle>
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              {/* Cash on Delivery */}
+              <button
+                type="button"
+                onClick={() => {
+                  setPaymentMethod("cod");
+                  setSubmissionMessage(null);
+                }}
+                className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-all ${
+                  paymentMethod === "cod"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/50"
+                }`}
+              >
+                <Banknote className="size-6 shrink-0 text-primary" />
+
+                <div className="flex-1">
+                  <p className="font-semibold">Cash on Delivery</p>
+
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Pay when your groceries arrive.
+                  </p>
+                </div>
+
+                {paymentMethod === "cod" && (
+                  <CheckCircle2 className="size-5 text-primary" />
+                )}
+              </button>
+
+              {/* Online Payment */}
+              <button
+                type="button"
+                onClick={() => {
+                  setPaymentMethod("online");
+                  setSubmissionMessage(null);
+                }}
+                className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-all ${
+                  paymentMethod === "online"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/50"
+                }`}
+              >
+                <CreditCard className="size-6 shrink-0 text-primary" />
+
+                <div className="flex-1">
+                  <p className="font-semibold">Online Payment</p>
+
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Pay securely using an online payment gateway.
+                  </p>
+                </div>
+
+                {paymentMethod === "online" && (
+                  <CheckCircle2 className="size-5 text-primary" />
+                )}
+              </button>
+
+              {paymentMethod === "online" && (
+                <p className="rounded-md bg-secondary/60 p-3 text-sm text-muted-foreground">
+                  Online payment will be available after payment gateway
+                  integration.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Submission Message */}
+          {submissionMessage && (
+            <p className="rounded-md border border-border bg-secondary/40 p-3 text-sm text-foreground">
+              {submissionMessage}
+            </p>
+          )}
+
+          {/* Place Order */}
+          <Button className="w-full" onClick={handlePlaceOrder}>
+            Place Order
+          </Button>
+
+          <Button variant="outline" onClick={() => router.push("/checkout")}>
+            Back to Checkout
+          </Button>
+        </div>
+
+        {/* Order Summary */}
+        <Card className="lg:sticky lg:top-28">
+          <CardHeader>
+            <CardTitle>Order Summary</CardTitle>
+          </CardHeader>
+
+          <CardContent className="space-y-5">
+            <div className="space-y-4">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{item.name}</p>
+
+                    <p className="text-sm text-muted-foreground">
+                      {item.quantity} × {formatPrice(item.price)}
+                    </p>
+                  </div>
+
+                  <p className="shrink-0 text-sm font-semibold">
+                    {formatPrice(item.price * item.quantity)}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-border pt-4">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Total Items</span>
+
+                <span>{cartCount}</span>
+              </div>
+
+              <div className="mt-3 flex justify-between text-sm">
+                <span className="text-muted-foreground">Subtotal</span>
+
+                <span>{formatPrice(subtotal)}</span>
+              </div>
+
+              <div className="mt-3 flex justify-between text-sm">
+                <span className="text-muted-foreground">Delivery Fee</span>
+
+                <span>{formatPrice(deliveryFee)}</span>
+              </div>
+
+              <div className="mt-4 flex justify-between border-t border-border pt-4 font-bold">
+                <span>Total</span>
+
+                <span className="text-primary">{formatPrice(total)}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+  );
+}
