@@ -14,12 +14,14 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { shopProducts } from "@/features/products/data/shop-products";
+import useCart from "@/features/cart/hooks/use-cart";
 
 interface ProductDetailsProps {
   productId: string;
 }
 
 export default function ProductDetails({ productId }: ProductDetailsProps) {
+  const { addItem } = useCart();
   const product = shopProducts.find((item) => item.id.toString() === productId);
 
   const [quantity, setQuantity] = useState(1);
@@ -45,6 +47,31 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
   const isAvailable = product.isAvailable && product.stock > 0;
   const hasDiscount = Boolean(product.originalPrice);
   const totalPrice = product.price * quantity;
+
+  const handleAddToCart = () => {
+    console.log("Add to Cart clicked");
+
+    if (!isAvailable) {
+      console.log("Product is unavailable");
+      return;
+    }
+
+    addItem(
+      {
+        id: product.id,
+        name: product.name,
+        category: product.category,
+        price: product.price,
+        originalPrice: product.originalPrice,
+        unit: product.unit,
+        image: product.image,
+        stock: product.stock,
+      },
+      quantity,
+    );
+
+    console.log("Product sent to cart:", product.name);
+  };
 
   const increaseQuantity = () => {
     if (quantity < product.stock) {
@@ -191,6 +218,7 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
 
               <Button
                 disabled={!isAvailable}
+                onClick={handleAddToCart}
                 className="h-12 w-full rounded-full text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
                 <ShoppingBasket className="mr-2 size-5" />

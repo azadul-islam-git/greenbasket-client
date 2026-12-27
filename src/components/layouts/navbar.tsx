@@ -15,6 +15,7 @@ import {
 import Logo from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import useCart from "@/features/cart/hooks/use-cart";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -80,7 +81,7 @@ export default function Navbar() {
 
   // Temporary cart count.
   // We'll connect this to the actual cart state later.
-  const cartCount = 0;
+  const { cartCount } = useCart();
 
   return (
     <header
