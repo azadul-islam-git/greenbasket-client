@@ -11,8 +11,8 @@ const footerLinks = {
     { label: "About Us", href: "/about" },
   ],
   account: [
-    { label: "Login", href: "/sign-in" },
-    { label: "Register", href: "/sign-up" },
+    { label: "Login", href: "/login" },
+    { label: "Register", href: "/register" },
     { label: "Shopping Cart", href: "/cart" },
   ],
 };

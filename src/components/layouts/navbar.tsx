@@ -132,7 +132,7 @@ export default function Navbar() {
 
           {/* Login */}
           <Link
-            href="/sign-in"
+            href="/login"
             className="group relative isolate inline-flex h-11 items-center gap-3 overflow-hidden rounded-full border border-[#12935C]/30 bg-background pl-1.5 pr-6 text-sm font-semibold text-[#0B5D3D] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#12935C] hover:text-white hover:shadow-lg hover:shadow-[#064A32]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A362] active:translate-y-0 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none dark:text-[#B9F238]"
           >
             {/* Expanding fill */}
@@ -148,7 +148,7 @@ export default function Navbar() {
 
           {/* Register */}
           <Link
-            href="/sign-up"
+            href="/register"
             className="group relative inline-flex h-11 items-center gap-3 overflow-hidden rounded-full bg-linear-to-br from-[#12935C] to-[#064A32] pl-6 pr-1.5 text-sm font-semibold text-white shadow-md shadow-[#064A32]/25 ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#064A32]/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A362] active:translate-y-0 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none"
           >
             {/* Light sweep */}
@@ -235,7 +235,7 @@ export default function Navbar() {
           <div className="mt-5 flex flex-col gap-3 border-t border-border pt-5">
             {/* Login */}
             <Link
-              href="/sign-in"
+              href="/login"
               className="group relative isolate flex h-11 w-full items-center justify-center overflow-hidden rounded-full border border-[#12935C]/30 bg-background text-sm font-semibold text-[#0B5D3D] transition-all duration-300 hover:border-[#12935C] hover:text-white active:scale-[0.98] dark:text-[#B9F238]"
             >
               <span
@@ -250,7 +250,7 @@ export default function Navbar() {
 
             {/* Register */}
             <Link
-              href="/sign-up"
+              href="/register"
               className="group relative flex h-11 w-full items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-[#12935C] to-[#064A32] text-sm font-semibold text-white shadow-md shadow-[#064A32]/25 ring-1 ring-inset ring-white/15 transition-all duration-300 active:scale-[0.98]"
             >
               <span
