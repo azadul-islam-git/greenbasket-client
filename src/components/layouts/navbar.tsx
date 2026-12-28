@@ -134,17 +134,21 @@ export default function Navbar() {
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   async function handleLogout() {
-    const { error } = await authClient.signOut();
+    try {
+      const { error } = await authClient.signOut();
 
-    if (error) {
-      console.error("Logout failed:", error);
-      return;
+      if (error) {
+        console.error("Logout failed:", error);
+        return;
+      }
+
+      setMobileMenuOpen(false);
+
+      router.push("/");
+    } catch (error) {
+      console.error("Unexpected logout error:", error);
     }
-
-    setMobileMenuOpen(false);
-    router.replace("/");
   }
-
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
       {/* Desktop First Row / Mobile Header */}
@@ -265,7 +269,7 @@ export default function Navbar() {
                   {/* Logout */}
                   <DropdownMenuGroup>
                     <DropdownMenuItem
-                      onSelect={() => void handleLogout()}
+                      onClick={() => void handleLogout()}
                       className="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-destructive transition-colors duration-200 data-highlighted:bg-red-50 data-highlighted:text-red-700"
                     >
                       <span className="flex size-9 items-center justify-center rounded-lg bg-red-50 text-red-600 transition-colors duration-200 group-data-highlighted:bg-red-100">
