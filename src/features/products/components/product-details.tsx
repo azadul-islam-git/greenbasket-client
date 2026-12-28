@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Minus,
@@ -13,8 +13,9 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { shopProducts } from "@/features/products/data/shop-products";
 import useCart from "@/features/cart/hooks/use-cart";
+import { getPublicProductById } from "@/features/products/services/product-api";
+import type { PublicProduct } from "@/features/products/types/product";
 
 interface ProductDetailsProps {
   productId: string;
@@ -22,20 +23,70 @@ interface ProductDetailsProps {
 
 export default function ProductDetails({ productId }: ProductDetailsProps) {
   const { addItem } = useCart();
-  const product = shopProducts.find((item) => item.id.toString() === productId);
+
+  const [product, setProduct] = useState<PublicProduct | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [quantity, setQuantity] = useState(1);
 
-  if (!product) {
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchProduct() {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const data = await getPublicProductById(productId);
+
+        if (isMounted) {
+          setProduct(data);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Failed to retrieve product.",
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    fetchProduct();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [productId]);
+
+  if (isLoading) {
+    return (
+      <section className="flex min-h-[60vh] items-center justify-center px-4">
+        <p className="text-muted-foreground">Loading product...</p>
+      </section>
+    );
+  }
+
+  if (error || !product) {
     return (
       <section className="flex min-h-[60vh] items-center justify-center px-4">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-foreground">
-            Product Not Found
+            {error.includes("not found")
+              ? "Product Not Found"
+              : "Unable to Load Product"}
           </h1>
+
           <p className="mt-2 text-sm text-muted-foreground">
-            The product you&apos;re looking for doesn&apos;t exist.
+            {error || "The product you're looking for doesn't exist."}
           </p>
+
           <Button className="mt-6 rounded-full">
             <Link href="/shop">Back to Shop</Link>
           </Button>
@@ -44,33 +95,31 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
     );
   }
 
-  const isAvailable = product.isAvailable && product.stock > 0;
-  const hasDiscount = Boolean(product.originalPrice);
-  const totalPrice = product.price * quantity;
+  const isAvailable = product.stock > 0;
+  const hasDiscount =
+    product.discountedPrice !== undefined &&
+    product.discountedPrice < product.price;
+
+  const sellingPrice = hasDiscount ? product.discountedPrice! : product.price;
+
+  const totalPrice = sellingPrice * quantity;
 
   const handleAddToCart = () => {
-    console.log("Add to Cart clicked");
-
-    if (!isAvailable) {
-      console.log("Product is unavailable");
-      return;
-    }
+    if (!isAvailable) return;
 
     addItem(
       {
-        id: product.id,
+        id: product._id,
         name: product.name,
         category: product.category,
-        price: product.price,
-        originalPrice: product.originalPrice,
+        price: sellingPrice,
+        originalPrice: hasDiscount ? product.price : undefined,
         unit: product.unit,
         image: product.image,
         stock: product.stock,
       },
       quantity,
     );
-
-    console.log("Product sent to cart:", product.name);
   };
 
   const increaseQuantity = () => {
@@ -86,7 +135,6 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
   return (
     <section className="min-h-screen bg-background">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        {/* Back to Shop */}
         <Link
           href="/shop"
           className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
@@ -96,7 +144,6 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
         </Link>
 
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-          {/* Product Image */}
           <div className="relative aspect-square overflow-hidden rounded-3xl bg-secondary">
             <Image
               src={product.image}
@@ -120,7 +167,6 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
             )}
           </div>
 
-          {/* Product Information */}
           <div className="flex flex-col justify-center">
             <p className="text-sm font-semibold uppercase tracking-wider text-primary">
               {product.category}
@@ -134,15 +180,18 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
               {product.description}
             </p>
 
-            {/* Price */}
+            <p className="mt-3 text-sm text-muted-foreground">
+              Sold by: {product.storeName}
+            </p>
+
             <div className="mt-6 flex items-center gap-3">
               <span className="text-3xl font-bold text-primary">
-                ৳{product.price}
+                ৳{sellingPrice}
               </span>
 
-              {product.originalPrice && (
+              {hasDiscount && (
                 <span className="text-lg text-muted-foreground line-through">
-                  ৳{product.originalPrice}
+                  ৳{product.price}
                 </span>
               )}
 
@@ -151,7 +200,6 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
               </span>
             </div>
 
-            {/* Availability */}
             <div className="mt-6">
               {isAvailable ? (
                 <div className="flex items-center gap-2 text-sm font-medium text-primary">
@@ -166,7 +214,6 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
               )}
             </div>
 
-            {/* Quantity Selector */}
             <div className="mt-8">
               <p className="mb-3 text-sm font-semibold text-foreground">
                 Quantity
@@ -205,12 +252,12 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
               </div>
             </div>
 
-            {/* Total and Add to Cart */}
             <div className="mt-8 border-t border-border pt-6">
               <div className="mb-5 flex items-center justify-between">
                 <span className="text-sm font-medium text-muted-foreground">
                   Total Price
                 </span>
+
                 <span className="text-2xl font-bold text-foreground">
                   ৳{totalPrice}
                 </span>

@@ -4,11 +4,10 @@ import { ArrowUpRight, ShoppingBasket } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { FeaturedProduct } from "@/features/home/data/featured-products";
+import type { PublicProduct } from "@/features/products/types/product";
 
 interface ProductCardProps {
-  product: FeaturedProduct & {
-    isAvailable?: boolean;
-  };
+  product: (FeaturedProduct & { isAvailable?: boolean }) | PublicProduct;
   variant?: "featured" | "shop";
 }
 
@@ -16,15 +15,31 @@ export default function ProductCard({
   product,
   variant = "featured",
 }: ProductCardProps) {
-  const hasDiscount = Boolean(product.originalPrice);
+  const isPublicProduct = "_id" in product;
+
+  const productId = isPublicProduct ? product._id : product.id;
+  const originalPrice = isPublicProduct
+    ? product.discountedPrice
+      ? product.price
+      : undefined
+    : product.originalPrice;
+
+  const displayPrice =
+    isPublicProduct && product.discountedPrice
+      ? product.discountedPrice
+      : product.price;
+
+  const isAvailable = isPublicProduct
+    ? product.stock > 0
+    : product.isAvailable !== false;
+
+  const hasDiscount = Boolean(originalPrice);
   const isShopCard = variant === "shop";
-  const isAvailable = product.isAvailable !== false;
 
   return (
     <article className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-lg">
-      {/* Product Image */}
       <Link
-        href={`/shop/${product.id}`}
+        href={`/shop/${productId}`}
         className="relative block aspect-square overflow-hidden bg-secondary"
       >
         <Image
@@ -54,13 +69,12 @@ export default function ProductCard({
         </span>
       </Link>
 
-      {/* Product Details */}
       <div className="p-4">
         <p className="text-xs font-medium text-muted-foreground">
           {product.category}
         </p>
 
-        <Link href={`/shop/${product.id}`}>
+        <Link href={`/shop/${productId}`}>
           <h3 className="mt-2 line-clamp-1 text-sm font-bold text-foreground transition-colors hover:text-primary sm:text-base">
             {product.name}
           </h3>
@@ -68,12 +82,12 @@ export default function ProductCard({
 
         <div className="mt-2 flex items-center gap-2">
           <span className="text-base font-bold text-primary">
-            ৳{product.price}
+            ৳{displayPrice}
           </span>
 
-          {product.originalPrice && (
+          {originalPrice && (
             <span className="text-xs text-muted-foreground line-through">
-              ৳{product.originalPrice}
+              ৳{originalPrice}
             </span>
           )}
 
@@ -87,7 +101,7 @@ export default function ProductCard({
             disabled={!isAvailable}
             className="mt-4 h-10 w-full rounded-full font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
           >
-            <Link href={`/shop/${product.id}`}>
+            <Link href={`/shop/${productId}`}>
               View Details
               <ArrowUpRight className="ml-2 size-4" />
             </Link>

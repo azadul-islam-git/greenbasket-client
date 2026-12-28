@@ -18,8 +18,8 @@ interface CartContextType {
   subtotal: number;
   hasHydrated: boolean;
   addItem: (product: Omit<CartItem, "quantity">, quantity?: number) => void;
-  updateQuantity: (id: number, quantity: number) => void;
-  removeItem: (id: number) => void;
+  updateQuantity: (id: string | number, quantity: number) => void;
+  removeItem: (id: string | number) => void;
   clearCart: () => void;
 }
 
@@ -140,7 +140,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     ]);
   };
 
-  const updateQuantity = (id: number, quantity: number) => {
+  const updateQuantity = (id: string | number, quantity: number) => {
     const updatedItems = readCart().map((item) =>
       item.id === id
         ? {
@@ -153,7 +153,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     saveCart(updatedItems);
   };
 
-  const removeItem = (id: number) => {
+  const removeItem = (id: string | number) => {
     const updatedItems = readCart().filter((item) => item.id !== id);
     saveCart(updatedItems);
   };

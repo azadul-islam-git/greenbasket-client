@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import ProductCard from "@/features/products/components/product-card";
-import { shopProducts } from "@/features/products/data/shop-products";
+import { getPublicProducts } from "@/features/products/services/product-api";
+import type { PublicProduct } from "@/features/products/types/product";
 
 const categories = [
   "All Products",
@@ -31,43 +32,86 @@ export default function ShopPageContent() {
   const [sortOption, setSortOption] = useState<SortOption>("default");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const filteredProducts = useMemo(() => {
-    const filtered = shopProducts.filter((product) => {
-      const matchesCategory =
-        selectedCategory === "All Products" ||
-        product.category === selectedCategory;
+  const [products, setProducts] = useState<PublicProduct[]>([]);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-      const matchesSearch =
-        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.category.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    let isMounted = true;
 
-      return matchesCategory && matchesSearch;
-    });
+    async function fetchProducts() {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const result = await getPublicProducts({
+          page: currentPage,
+          limit: PRODUCTS_PER_PAGE,
+          search: searchQuery,
+          category: selectedCategory === "All Products" ? "" : selectedCategory,
+        });
+
+        if (!isMounted) return;
+
+        setProducts(result.products);
+        setTotalProducts(result.pagination.totalProducts);
+        setTotalPages(result.pagination.totalPages);
+      } catch (error) {
+        if (!isMounted) return;
+
+        setProducts([]);
+        setTotalProducts(0);
+        setTotalPages(0);
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Failed to retrieve products.",
+        );
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    fetchProducts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentPage, searchQuery, selectedCategory]);
+
+  const sortedProducts = useMemo(() => {
+    const sorted = [...products];
 
     switch (sortOption) {
       case "price-low":
-        filtered.sort((a, b) => a.price - b.price);
+        sorted.sort(
+          (a, b) =>
+            (a.discountedPrice ?? a.price) - (b.discountedPrice ?? b.price),
+        );
         break;
+
       case "price-high":
-        filtered.sort((a, b) => b.price - a.price);
+        sorted.sort(
+          (a, b) =>
+            (b.discountedPrice ?? b.price) - (a.discountedPrice ?? a.price),
+        );
         break;
+
       case "name-asc":
-        filtered.sort((a, b) => a.name.localeCompare(b.name));
+        sorted.sort((a, b) => a.name.localeCompare(b.name));
         break;
+
       case "name-desc":
-        filtered.sort((a, b) => b.name.localeCompare(a.name));
+        sorted.sort((a, b) => b.name.localeCompare(a.name));
         break;
     }
 
-    return filtered;
-  }, [searchQuery, selectedCategory, sortOption]);
-
-  const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
-
-  const paginatedProducts = filteredProducts.slice(
-    (currentPage - 1) * PRODUCTS_PER_PAGE,
-    currentPage * PRODUCTS_PER_PAGE,
-  );
+    return sorted;
+  }, [products, sortOption]);
 
   const handleSearch = (value: string) => {
     setSearchQuery(value);
@@ -81,7 +125,6 @@ export default function ShopPageContent() {
 
   const handleSortChange = (value: SortOption) => {
     setSortOption(value);
-    setCurrentPage(1);
   };
 
   return (
@@ -190,7 +233,7 @@ export default function ShopPageContent() {
                 </h2>
 
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Showing {filteredProducts.length} products
+                  Showing {totalProducts} products
                 </p>
               </div>
 
@@ -211,17 +254,34 @@ export default function ShopPageContent() {
               </select>
             </div>
 
-            {paginatedProducts.length > 0 ? (
+            {/* Loading State */}
+            {isLoading ? (
+              <div className="py-16 text-center">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Loading products...
+                </p>
+              </div>
+            ) : error ? (
+              /* Error State */
+              <div className="rounded-2xl border border-dashed border-border py-16 text-center">
+                <h3 className="text-lg font-bold text-foreground">
+                  Unable to load products
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+              </div>
+            ) : sortedProducts.length > 0 ? (
+              /* Product Grid */
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {paginatedProducts.map((product) => (
+                {sortedProducts.map((product) => (
                   <ProductCard
-                    key={product.id}
+                    key={product._id}
                     product={product}
                     variant="shop"
                   />
                 ))}
               </div>
             ) : (
+              /* Empty State */
               <div className="rounded-2xl border border-dashed border-border py-16 text-center">
                 <h3 className="text-lg font-bold text-foreground">
                   No products found
@@ -233,7 +293,7 @@ export default function ShopPageContent() {
             )}
 
             {/* Pagination */}
-            {totalPages > 1 && (
+            {!isLoading && !error && totalPages > 1 && (
               <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
                 <button
                   onClick={() => setCurrentPage((page) => page - 1)}
