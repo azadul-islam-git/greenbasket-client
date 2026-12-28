@@ -1,13 +1,63 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Tag } from "lucide-react";
 import { motion } from "motion/react";
 
 import ProductCard from "@/features/products/components/product-card";
-import { specialOffers } from "../data/special-offers";
+import { getPublicProducts } from "@/features/products/services/product-api";
+import type { PublicProduct } from "@/features/products/types/product";
 
 export default function SpecialOffers() {
+  const [products, setProducts] = useState<PublicProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadOffers() {
+      try {
+        const result = await getPublicProducts({
+          page: 1,
+          limit: 50,
+        });
+
+        const discountedProducts = result.products
+          .filter(
+            (product) =>
+              product.discountedPrice !== undefined &&
+              product.discountedPrice > 0 &&
+              product.discountedPrice < product.price,
+          )
+          .slice(0, 3);
+
+        if (isMounted) {
+          setProducts(discountedProducts);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Failed to retrieve special offers.",
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadOffers();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return (
     <section className="px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
       <div className="mx-auto max-w-7xl">
@@ -68,19 +118,31 @@ export default function SpecialOffers() {
         </div>
 
         {/* Offer Products */}
-        <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
-          {specialOffers.map((product, index) => (
-            <motion.div
-              key={product.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.45, delay: index * 0.08 }}
-            >
-              <ProductCard product={product} />
-            </motion.div>
-          ))}
-        </div>
+        {isLoading ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            Loading special offers...
+          </p>
+        ) : error ? (
+          <p className="py-10 text-center text-sm text-destructive">{error}</p>
+        ) : products.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No special offers available right now.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
+            {products.map((product, index) => (
+              <motion.div
+                key={product._id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: index * 0.08 }}
+              >
+                <ProductCard product={product} />
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
