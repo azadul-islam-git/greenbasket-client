@@ -35,6 +35,8 @@ export interface OrderItem {
 export interface Order {
   _id: string;
   customerId: string;
+  customerName: string;
+  customerEmail: string;
   storeId: string;
   storeName: string;
   items: OrderItem[];

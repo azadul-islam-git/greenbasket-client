@@ -76,9 +76,7 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
       image: product?.image ?? "",
       price: product?.price ?? 0,
       discountedPrice:
-        product?.discountedPrice !== undefined
-          ? String(product.discountedPrice)
-          : "",
+        product?.discountedPrice != null ? String(product.discountedPrice) : "",
       unit: product?.unit ?? "",
       stock: product?.stock ?? 0,
     },

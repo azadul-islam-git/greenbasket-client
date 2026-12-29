@@ -56,7 +56,7 @@ const navigation = {
     },
     {
       label: "Add Products",
-      href: "/dashboard/manager/products/new",
+      href: "/dashboard/manager/add-product",
       icon: PackagePlus,
     },
     {
