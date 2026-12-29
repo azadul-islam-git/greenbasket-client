@@ -32,6 +32,11 @@ const navigation = {
       icon: Users,
     },
     {
+      label: "Assign Store",
+      href: "/dashboard/admin/assign-store",
+      icon: Store,
+    },
+    {
       label: "Manage Transactions",
       href: "/dashboard/admin/transactions",
       icon: ReceiptText,
