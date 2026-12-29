@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import useCart from "@/features/cart/hooks/use-cart";
+import { createOrder } from "@/features/orders/services/order-api";
 import type { CheckoutFormValues } from "@/features/checkout/schemas/checkout-schema";
 import type { PaymentMethod } from "@/features/checkout/types/payment";
 import { getCheckoutData } from "@/features/checkout/utils/checkout-storage";
@@ -50,13 +51,15 @@ const formatPrice = (price: number) =>
 export default function PaymentPageContent() {
   const router = useRouter();
 
-  const { items, subtotal, cartCount, hasHydrated } = useCart();
+  const { items, subtotal, cartCount, hasHydrated, clearCart } = useCart();
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
 
   const [submissionMessage, setSubmissionMessage] = useState<string | null>(
     null,
   );
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const deliverySnapshot = useSyncExternalStore(
     subscribe,
@@ -71,7 +74,9 @@ export default function PaymentPageContent() {
   const deliveryFee = DELIVERY_FEE;
   const total = subtotal + deliveryFee;
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
+    if (isSubmitting) return;
+
     setSubmissionMessage(null);
 
     if (!deliveryInfo || items.length === 0) {
@@ -81,37 +86,64 @@ export default function PaymentPageContent() {
       return;
     }
 
-    if (paymentMethod === "online") {
+    if (paymentMethod === "sslcommerz") {
       setSubmissionMessage(
-        "Online payment is not available yet. Please choose Cash on Delivery.",
+        "SSLCommerz payment is not available yet. Please choose Cash on Delivery.",
       );
       return;
     }
 
-    const orderData = {
-      orderReference: `GB-${Date.now().toString().slice(-8)}`,
-      createdAt: new Date().toISOString(),
-      items,
-      deliveryInfo,
-      paymentMethod,
-      subtotal,
-      deliveryFee,
-      total,
-    };
-
     try {
+      setIsSubmitting(true);
+
+      const deliveryAddress = [
+        deliveryInfo.address,
+        deliveryInfo.city,
+        deliveryInfo.postalCode
+          ? `Postal code: ${deliveryInfo.postalCode}`
+          : "",
+        deliveryInfo.notes ? `Delivery notes: ${deliveryInfo.notes}` : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+      const result = await createOrder({
+        items: items.map((item) => ({
+          productId: String(item.id),
+          quantity: item.quantity,
+        })),
+        deliveryAddress,
+        phone: deliveryInfo.phone,
+        paymentMethod: "cod",
+      });
+
+      if (!Array.isArray(result.data) || result.data.length === 0) {
+        throw new Error("Order creation failed. Please try again.");
+      }
+
+      // Save the actual backend response for the confirmation page.
       sessionStorage.setItem(
         "greenbasket-pending-order",
-        JSON.stringify(orderData),
+        JSON.stringify({
+          orders: result.data,
+          deliveryInfo,
+        }),
       );
 
-      router.push("/checkout/success");
+      // Clear the cart only after successful order creation.
+      clearCart();
+
+      router.push("/dashboard/customer/checkout/success");
     } catch (error) {
-      console.error("Failed to prepare order:", error);
+      console.error("Failed to place order:", error);
 
       setSubmissionMessage(
-        "Something went wrong while preparing your order. Please try again.",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while placing your order. Please try again.",
       );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -150,7 +182,10 @@ export default function PaymentPageContent() {
           Please provide your delivery information first.
         </p>
 
-        <Button className="mt-6" onClick={() => router.push("/checkout")}>
+        <Button
+          className="mt-6"
+          onClick={() => router.push("/dashboard/customer/checkout")}
+        >
           Back to Checkout
         </Button>
       </section>
@@ -260,11 +295,11 @@ export default function PaymentPageContent() {
               <button
                 type="button"
                 onClick={() => {
-                  setPaymentMethod("online");
+                  setPaymentMethod("sslcommerz");
                   setSubmissionMessage(null);
                 }}
                 className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-all ${
-                  paymentMethod === "online"
+                  paymentMethod === "sslcommerz"
                     ? "border-primary bg-primary/5"
                     : "border-border hover:border-primary/50"
                 }`}
@@ -272,22 +307,22 @@ export default function PaymentPageContent() {
                 <CreditCard className="size-6 shrink-0 text-primary" />
 
                 <div className="flex-1">
-                  <p className="font-semibold">Online Payment</p>
+                  <p className="font-semibold">Online Payment (SSLCommerz)</p>
 
                   <p className="mt-1 text-sm text-muted-foreground">
                     Pay securely using an online payment gateway.
                   </p>
                 </div>
 
-                {paymentMethod === "online" && (
+                {paymentMethod === "sslcommerz" && (
                   <CheckCircle2 className="size-5 text-primary" />
                 )}
               </button>
 
-              {paymentMethod === "online" && (
+              {paymentMethod === "sslcommerz" && (
                 <p className="rounded-md bg-secondary/60 p-3 text-sm text-muted-foreground">
-                  Online payment will be available after payment gateway
-                  integration.
+                  SSLCommerz payment will be available after payment gateway
+                  integration. Please choose Cash on Delivery for now.
                 </p>
               )}
             </CardContent>
@@ -301,11 +336,19 @@ export default function PaymentPageContent() {
           )}
 
           {/* Place Order */}
-          <Button className="w-full" onClick={handlePlaceOrder}>
-            Place Order
+          <Button
+            className="w-full"
+            onClick={handlePlaceOrder}
+            disabled={isSubmitting || paymentMethod === "sslcommerz"}
+          >
+            {isSubmitting ? "Placing Order..." : "Place Order"}
           </Button>
 
-          <Button variant="outline" onClick={() => router.push("/checkout")}>
+          <Button
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => router.push("/dashboard/customer/checkout")}
+          >
             Back to Checkout
           </Button>
         </div>

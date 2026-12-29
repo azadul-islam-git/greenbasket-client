@@ -177,7 +177,7 @@ export default function Navbar() {
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
           {/* Cart */}
           <Link
-            href="/cart"
+            href="/dashboard/customer/cart"
             aria-label={`Shopping cart, ${cartCount} items`}
             className="group relative flex size-11 items-center justify-center rounded-2xl bg-linear-to-br from-[#E9FBD0] to-[#CFF5DF] text-[#064A32] ring-1 ring-inset ring-[#12935C]/20 transition-all duration-300 hover:-translate-y-0.5 hover:rounded-full hover:shadow-lg hover:shadow-[#12935C]/25"
           >
@@ -324,7 +324,7 @@ export default function Navbar() {
         <div className="flex items-center gap-1 lg:hidden">
           {/* Mobile Cart */}
           <Link
-            href="/cart"
+            href="/dashboard/customer/cart"
             aria-label={`Shopping cart, ${cartCount} items`}
             className="group relative flex size-10 items-center justify-center rounded-full text-foreground transition-colors duration-200 hover:bg-secondary"
           >

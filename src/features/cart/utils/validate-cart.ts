@@ -1,4 +1,3 @@
-import { shopProducts } from "@/features/products/data/shop-products";
 import type { CartItem } from "@/features/cart/types/cart";
 
 export function validateCart(items: CartItem[]): string[] {
@@ -10,14 +9,7 @@ export function validateCart(items: CartItem[]): string[] {
   }
 
   items.forEach((item) => {
-    const product = shopProducts.find((product) => product.id === item.id);
-
-    if (!product) {
-      errors.push(`${item.name} is no longer available.`);
-      return;
-    }
-
-    if (!product.isAvailable || product.stock <= 0) {
+    if (item.stock <= 0) {
       errors.push(`${item.name} is currently out of stock.`);
       return;
     }
@@ -27,8 +19,8 @@ export function validateCart(items: CartItem[]): string[] {
       return;
     }
 
-    if (item.quantity > product.stock) {
-      errors.push(`${item.name} has only ${product.stock} available.`);
+    if (item.quantity > item.stock) {
+      errors.push(`${item.name} has only ${item.stock} available.`);
     }
   });
 

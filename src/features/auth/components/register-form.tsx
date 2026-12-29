@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Logo from "@/components/shared/logo";
+import { uploadProfileImage } from "@/features/profile/services/profile-api";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
@@ -102,30 +103,6 @@ export default function RegisterForm() {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
-  };
-
-  const uploadProfileImage = async (file: File): Promise<string> => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-    if (!apiUrl) {
-      throw new Error("API URL is not configured.");
-    }
-
-    const formData = new FormData();
-    formData.append("image", file);
-
-    const response = await fetch(`${apiUrl}/api/uploads`, {
-      method: "POST",
-      body: formData,
-    });
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success || !result.imageUrl) {
-      throw new Error(result.message || "Failed to upload profile image.");
-    }
-
-    return result.imageUrl;
   };
 
   const onSubmit = async (values: RegisterFormValues) => {

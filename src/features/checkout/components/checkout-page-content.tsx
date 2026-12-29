@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -28,10 +30,12 @@ const formatPrice = (price: number) =>
 export default function CheckoutPageContent() {
   const { items, subtotal, cartCount } = useCart();
   const router = useRouter();
+  const { data: session } = authClient.useSession();
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -46,9 +50,16 @@ export default function CheckoutPageContent() {
     },
   });
 
+  useEffect(() => {
+    if (session?.user) {
+      setValue("fullName", session.user.name || "");
+      setValue("email", session.user.email || "");
+    }
+  }, [session, setValue]);
+
   const onSubmit = (data: CheckoutFormValues) => {
     saveCheckoutData(data);
-    router.push("/checkout/payment");
+    router.push("/dashboard/customer/checkout/payment");
   };
 
   if (items.length === 0) {

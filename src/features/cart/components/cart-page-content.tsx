@@ -26,7 +26,7 @@ export default function CartPageContent() {
 
     if (errors.length > 0) return;
 
-    router.push("/checkout");
+    router.push("/dashboard/customer/checkout");
   };
 
   return (

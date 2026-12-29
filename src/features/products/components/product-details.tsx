@@ -96,12 +96,13 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
   }
 
   const isAvailable = product.stock > 0;
-  const hasDiscount =
-    product.discountedPrice !== undefined &&
-    product.discountedPrice < product.price;
+  const sellingPrice =
+    typeof product.discountedPrice === "number" &&
+    product.discountedPrice < product.price
+      ? product.discountedPrice
+      : product.price;
 
-  const sellingPrice = hasDiscount ? product.discountedPrice! : product.price;
-
+  const hasDiscount = sellingPrice < product.price;
   const totalPrice = sellingPrice * quantity;
 
   const handleAddToCart = () => {
