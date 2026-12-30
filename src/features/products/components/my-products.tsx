@@ -169,7 +169,7 @@ export default function MyProducts() {
         </p>
 
         <Button>
-          <Link href="/dashboard/manager/products/new">
+          <Link href="/dashboard/manager/add-product">
             <Plus className="mr-2 h-4 w-4" />
             Add Product
           </Link>
@@ -185,7 +185,7 @@ export default function MyProducts() {
             You haven&apos;t added any products to your store.
           </p>
           <Button className="mt-6">
-            <Link href="/dashboard/manager/products/new">
+            <Link href="/dashboard/manager/add-product">
               <Plus className="mr-2 h-4 w-4" />
               Add Your First Product
             </Link>

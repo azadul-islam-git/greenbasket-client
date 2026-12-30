@@ -89,6 +89,9 @@ export default function ManageTransactions() {
                     Order Number
                   </th>
                   <th className="px-4 py-3 text-left font-semibold">
+                    Transaction ID
+                  </th>
+                  <th className="px-4 py-3 text-left font-semibold">
                     Customer
                   </th>
                   <th className="px-4 py-3 text-left font-semibold">Amount</th>
@@ -105,11 +108,14 @@ export default function ManageTransactions() {
               <tbody className="divide-y">
                 {transactions.map((transaction) => (
                   <tr
-                    key={transaction.transactionId}
+                    key={transaction.orderNumber}
                     className="hover:bg-muted/30"
                   >
                     <td className="whitespace-nowrap px-4 py-4 font-medium">
                       #{transaction.orderNumber.slice(-8).toUpperCase()}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-4 font-mono text-xs">
+                      {transaction.transactionId}
                     </td>
 
                     <td className="px-4 py-4">

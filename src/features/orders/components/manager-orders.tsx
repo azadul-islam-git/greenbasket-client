@@ -15,8 +15,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const statusOptions: OrderStatus[] = [
   "confirmed",
-  "processing",
-  "shipped",
+  "cancelled",
+  "ready_for_delivery",
+  "out_for_delivery",
   "delivered",
 ];
 
@@ -232,7 +233,7 @@ export default function ManagerOrders() {
                     .filter((status) => status !== order.orderStatus)
                     .map((status) => (
                       <option key={status} value={status}>
-                        {status}
+                        {status.replaceAll("_", " ")}
                       </option>
                     ))}
                 </select>

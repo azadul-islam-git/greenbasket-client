@@ -5,10 +5,10 @@ export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed";
 export type OrderStatus =
   | "pending"
   | "confirmed"
-  | "processing"
-  | "shipped"
-  | "delivered"
-  | "cancelled";
+  | "cancelled"
+  | "ready_for_delivery"
+  | "out_for_delivery"
+  | "delivered";
 
 export interface CreateOrderItem {
   productId: string;
