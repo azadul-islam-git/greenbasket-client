@@ -34,6 +34,66 @@ export async function createOrder(data: CreateOrderData) {
   return result;
 }
 
+// Create a Stripe Checkout Session.
+export async function createStripeCheckoutSession(
+  data: Pick<CreateOrderData, "items" | "deliveryAddress" | "phone">,
+) {
+  const { data: tokenData, error } = await authClient.token();
+
+  if (error || !tokenData?.token) {
+    throw new Error("Unable to retrieve authentication token.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/payments/stripe/checkout-session`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${tokenData.token}`,
+      },
+      body: JSON.stringify(data),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result.message || "Failed to create Stripe checkout session.",
+    );
+  }
+
+  return result.data;
+}
+
+// Verify a Stripe Checkout Session.
+export async function verifyStripeCheckoutSession(sessionId: string) {
+  const { data: tokenData, error } = await authClient.token();
+
+  if (error || !tokenData?.token) {
+    throw new Error("Unable to retrieve authentication token.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/payments/stripe/verify-session/${encodeURIComponent(sessionId)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${tokenData.token}`,
+      },
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to verify Stripe payment.");
+  }
+
+  return result.data;
+}
+
 // Retrieve orders belonging to the logged-in customer.
 export async function getMyOrders(): Promise<Order[]> {
   const { data, error } = await authClient.token();

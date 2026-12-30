@@ -1,1 +1,1 @@
-export type PaymentMethod = "cod" | "sslcommerz";
+export type PaymentMethod = "cod" | "stripe";

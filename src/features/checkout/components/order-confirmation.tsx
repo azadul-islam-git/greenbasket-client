@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, MapPin, Package } from "lucide-react";
+
+import { verifyStripeCheckoutSession } from "@/features/orders/services/order-api";
 
 import type { CheckoutFormValues } from "@/features/checkout/schemas/checkout-schema";
 import type { PaymentMethod } from "@/features/checkout/types/payment";
+import useCart from "@/features/cart/hooks/use-cart";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -62,6 +65,19 @@ const formatPrice = (price: number) =>
 
 export default function OrderConfirmation() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { clearCart } = useCart();
+
+  const stripeSessionId = searchParams.get("session_id");
+
+  const [stripeConfirmation, setStripeConfirmation] =
+    useState<PendingOrderConfirmation | null>(null);
+
+  const [isVerifying, setIsVerifying] = useState(Boolean(stripeSessionId));
+
+  const [verificationError, setVerificationError] = useState<string | null>(
+    null,
+  );
 
   const orderSnapshot = useSyncExternalStore(
     subscribe,
@@ -69,7 +85,8 @@ export default function OrderConfirmation() {
     getServerSnapshot,
   );
 
-  const confirmation = useMemo<PendingOrderConfirmation | null>(() => {
+  // Read the existing COD confirmation.
+  const codConfirmation = useMemo<PendingOrderConfirmation | null>(() => {
     if (!orderSnapshot) return null;
 
     try {
@@ -85,6 +102,104 @@ export default function OrderConfirmation() {
     }
   }, [orderSnapshot]);
 
+  // Verify Stripe payment when Stripe redirects the customer back.
+  useEffect(() => {
+    if (!stripeSessionId) return;
+
+    const sessionId = stripeSessionId;
+
+    let isActive = true;
+
+    async function verifyPayment() {
+      try {
+        const result = await verifyStripeCheckoutSession(sessionId);
+
+        if (!result.paid || !Array.isArray(result.orders)) {
+          throw new Error("Your payment has not been completed.");
+        }
+
+        const deliverySnapshot = sessionStorage.getItem(
+          "greenbasket-checkout-data",
+        );
+
+        if (!deliverySnapshot) {
+          throw new Error("Delivery information could not be found.");
+        }
+
+        const deliveryInfo = JSON.parse(deliverySnapshot) as CheckoutFormValues;
+
+        if (isActive) {
+          // Clear the cart after successful Stripe payment verification.
+          clearCart();
+
+          setStripeConfirmation({
+            orders: result.orders,
+            deliveryInfo,
+          });
+
+          // Clear checkout data only after successful verification.
+          sessionStorage.removeItem("greenbasket-pending-order");
+          sessionStorage.removeItem("greenbasket-checkout-data");
+        }
+      } catch (error) {
+        if (isActive) {
+          setVerificationError(
+            error instanceof Error
+              ? error.message
+              : "Unable to verify your payment.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setIsVerifying(false);
+        }
+      }
+    }
+
+    verifyPayment();
+
+    return () => {
+      isActive = false;
+    };
+  }, [clearCart, stripeSessionId]);
+
+  const confirmation = stripeSessionId ? stripeConfirmation : codConfirmation;
+
+  // Show verification loading state.
+  if (isVerifying) {
+    return (
+      <section className="container mx-auto px-4 py-20 text-center">
+        <div className="mx-auto size-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+
+        <h1 className="mt-6 font-heading text-2xl font-bold">
+          Verifying Your Payment
+        </h1>
+
+        <p className="mt-3 text-muted-foreground">
+          Please wait while we confirm your payment with Stripe.
+        </p>
+      </section>
+    );
+  }
+
+  // Show payment verification errors.
+  if (verificationError) {
+    return (
+      <section className="container mx-auto px-4 py-20 text-center">
+        <h1 className="font-heading text-2xl font-bold">
+          Payment Verification Failed
+        </h1>
+
+        <p className="mt-3 text-muted-foreground">{verificationError}</p>
+
+        <Button className="mt-6" onClick={() => router.push("/shop")}>
+          Continue Shopping
+        </Button>
+      </section>
+    );
+  }
+
+  // No confirmed order information.
   if (!confirmation) {
     return (
       <section className="container mx-auto px-4 py-20 text-center">
@@ -253,7 +368,7 @@ export default function OrderConfirmation() {
               <p className="mt-1 text-sm text-muted-foreground">
                 {orders[0].paymentMethod === "cod"
                   ? "Cash on Delivery"
-                  : "Online Payment (SSLCommerz)"}
+                  : "Online Payment (Stripe)"}
               </p>
             </div>
 

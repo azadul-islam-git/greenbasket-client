@@ -195,7 +195,7 @@ export default function ManagerOrders() {
                 <p className="mt-1 text-sm font-medium">
                   {order.paymentMethod === "cod"
                     ? "Cash on Delivery"
-                    : "SSLCommerz"}
+                    : "Stripe"}
                 </p>
               </div>
 

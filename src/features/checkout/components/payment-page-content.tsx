@@ -13,7 +13,10 @@ import {
 } from "lucide-react";
 
 import useCart from "@/features/cart/hooks/use-cart";
-import { createOrder } from "@/features/orders/services/order-api";
+import {
+  createOrder,
+  createStripeCheckoutSession,
+} from "@/features/orders/services/order-api";
 import type { CheckoutFormValues } from "@/features/checkout/schemas/checkout-schema";
 import type { PaymentMethod } from "@/features/checkout/types/payment";
 import { getCheckoutData } from "@/features/checkout/utils/checkout-storage";
@@ -86,13 +89,6 @@ export default function PaymentPageContent() {
       return;
     }
 
-    if (paymentMethod === "sslcommerz") {
-      setSubmissionMessage(
-        "SSLCommerz payment is not available yet. Please choose Cash on Delivery.",
-      );
-      return;
-    }
-
     try {
       setIsSubmitting(true);
 
@@ -107,13 +103,39 @@ export default function PaymentPageContent() {
         .filter(Boolean)
         .join(", ");
 
-      const result = await createOrder({
+      const orderData = {
         items: items.map((item) => ({
           productId: String(item.id),
           quantity: item.quantity,
         })),
         deliveryAddress,
         phone: deliveryInfo.phone,
+      };
+
+      // Stripe payment
+      if (paymentMethod === "stripe") {
+        const session = await createStripeCheckoutSession(orderData);
+
+        if (!session?.checkoutUrl) {
+          throw new Error("Unable to start Stripe checkout.");
+        }
+
+        // Save delivery information for the confirmation page.
+        sessionStorage.setItem(
+          "greenbasket-checkout-data",
+          JSON.stringify(deliveryInfo),
+        );
+
+        // Redirect to Stripe Checkout.
+        // Do not clear the cart here.
+        window.location.assign(session.checkoutUrl);
+
+        return;
+      }
+
+      // Cash on Delivery
+      const result = await createOrder({
+        ...orderData,
         paymentMethod: "cod",
       });
 
@@ -121,7 +143,6 @@ export default function PaymentPageContent() {
         throw new Error("Order creation failed. Please try again.");
       }
 
-      // Save the actual backend response for the confirmation page.
       sessionStorage.setItem(
         "greenbasket-pending-order",
         JSON.stringify({
@@ -130,7 +151,6 @@ export default function PaymentPageContent() {
         }),
       );
 
-      // Clear the cart only after successful order creation.
       clearCart();
 
       router.push("/dashboard/customer/checkout/success");
@@ -292,14 +312,16 @@ export default function PaymentPageContent() {
               </button>
 
               {/* Online Payment */}
+
+              {/* Stripe Payment */}
               <button
                 type="button"
                 onClick={() => {
-                  setPaymentMethod("sslcommerz");
+                  setPaymentMethod("stripe");
                   setSubmissionMessage(null);
                 }}
                 className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-all ${
-                  paymentMethod === "sslcommerz"
+                  paymentMethod === "stripe"
                     ? "border-primary bg-primary/5"
                     : "border-border hover:border-primary/50"
                 }`}
@@ -307,24 +329,17 @@ export default function PaymentPageContent() {
                 <CreditCard className="size-6 shrink-0 text-primary" />
 
                 <div className="flex-1">
-                  <p className="font-semibold">Online Payment (SSLCommerz)</p>
+                  <p className="font-semibold">Online Payment (Stripe)</p>
 
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Pay securely using an online payment gateway.
+                    Pay securely using your card through Stripe.
                   </p>
                 </div>
 
-                {paymentMethod === "sslcommerz" && (
+                {paymentMethod === "stripe" && (
                   <CheckCircle2 className="size-5 text-primary" />
                 )}
               </button>
-
-              {paymentMethod === "sslcommerz" && (
-                <p className="rounded-md bg-secondary/60 p-3 text-sm text-muted-foreground">
-                  SSLCommerz payment will be available after payment gateway
-                  integration. Please choose Cash on Delivery for now.
-                </p>
-              )}
             </CardContent>
           </Card>
 
@@ -336,12 +351,17 @@ export default function PaymentPageContent() {
           )}
 
           {/* Place Order */}
+
           <Button
             className="w-full"
             onClick={handlePlaceOrder}
-            disabled={isSubmitting || paymentMethod === "sslcommerz"}
+            disabled={isSubmitting}
           >
-            {isSubmitting ? "Placing Order..." : "Place Order"}
+            {isSubmitting
+              ? "Processing..."
+              : paymentMethod === "stripe"
+                ? "Proceed to Payment"
+                : "Place Order"}
           </Button>
 
           <Button

@@ -266,7 +266,7 @@ export default function MyOrdersPageContent() {
                       <span>
                         {order.paymentMethod === "cod"
                           ? "Cash on Delivery"
-                          : "SSLCommerz"}
+                          : "Stripe"}
                       </span>
                     </div>
 
