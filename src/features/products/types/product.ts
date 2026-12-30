@@ -10,6 +10,8 @@ export interface PublicProduct {
   stock: number;
   storeId: string;
   storeName: string;
+  averageRating?: number;
+  reviewCount?: number;
   createdAt: string;
 }
 

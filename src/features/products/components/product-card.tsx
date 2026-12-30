@@ -3,8 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ShoppingBasket } from "lucide-react";
 import useCart from "@/features/cart/hooks/use-cart";
+import WishlistButton from "@/features/wishlist/components/wishlist-button";
 
 import { Button } from "@/components/ui/button";
+import StarRating from "@/features/reviews/components/star-rating";
 import type { PublicProduct } from "@/features/products/types/product";
 
 interface ProductCardProps {
@@ -47,7 +49,12 @@ export default function ProductCard({
   const isShopCard = variant === "shop";
 
   return (
-    <article className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-lg">
+    <article className="group relative overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-lg">
+      <WishlistButton
+        productId={productId}
+        className="absolute right-3 top-3 z-10"
+      />
+
       <Link
         href={`/shop/${productId}`}
         className="relative block aspect-square overflow-hidden bg-secondary"
@@ -89,6 +96,15 @@ export default function ProductCard({
             {product.name}
           </h3>
         </Link>
+
+        {(product.reviewCount || 0) > 0 && (
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <StarRating rating={product.averageRating || 0} size="sm" />
+            <span className="text-[11px] text-muted-foreground">
+              {product.averageRating?.toFixed(1)} ({product.reviewCount})
+            </span>
+          </div>
+        )}
 
         <div className="mt-2 flex items-center gap-2">
           <span className="text-base font-bold text-primary">

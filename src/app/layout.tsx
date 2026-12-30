@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/features/cart/context/cart-context";
+import { WishlistProvider } from "@/features/wishlist/context/wishlist-context";
 import { Toaster } from "@/components/ui/sonner";
 
 const inter = Inter({
@@ -34,8 +35,10 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${plusJakartaSans.variable}`}>
       <body className="min-h-screen flex flex-col antialiased">
         <CartProvider>
-          {children}
-          <Toaster position="top-center" richColors />
+          <WishlistProvider>
+            {children}
+            <Toaster position="top-center" richColors />
+          </WishlistProvider>
         </CartProvider>
       </body>
     </html>

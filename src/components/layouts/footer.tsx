@@ -7,13 +7,13 @@ const footerLinks = {
   explore: [
     { label: "Home", href: "/" },
     { label: "Shop", href: "/shop" },
-    { label: "Stores", href: "/stores" },
-    { label: "About Us", href: "/about" },
+    { label: "Wishlist", href: "/wishlist" },
+    { label: "Product Reviews", href: "/reviews" },
   ],
   account: [
     { label: "Login", href: "/login" },
     { label: "Register", href: "/register" },
-    { label: "Shopping Cart", href: "/cart" },
+    { label: "Shopping Cart", href: "/dashboard/customer/cart" },
   ],
 };
 

@@ -19,6 +19,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import useCart from "@/features/cart/hooks/use-cart";
 import { getPublicProductById } from "@/features/products/services/product-api";
 import type { PublicProduct } from "@/features/products/types/product";
+import ProductReviews from "@/features/reviews/components/product-reviews";
+import StarRating from "@/features/reviews/components/star-rating";
+import WishlistButton from "@/features/wishlist/components/wishlist-button";
 
 interface ProductDetailsProps {
   productId: string;
@@ -209,6 +212,19 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
               {product.name}
             </h1>
 
+            {(product.reviewCount || 0) > 0 && (
+              <div className="mt-3 flex items-center gap-2">
+                <StarRating
+                  rating={product.averageRating || 0}
+                  size="md"
+                />
+                <span className="text-sm text-muted-foreground">
+                  {product.averageRating?.toFixed(1)} ({product.reviewCount}{" "}
+                  {product.reviewCount === 1 ? "review" : "reviews"})
+                </span>
+              </div>
+            )}
+
             <p className="mt-4 text-sm leading-7 text-muted-foreground">
               {product.description}
             </p>
@@ -304,9 +320,17 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
                 <ShoppingBasket className="mr-2 size-5" />
                 {isAvailable ? "Add to Cart" : "Out of Stock"}
               </Button>
+
+              <WishlistButton
+                productId={product._id}
+                variant="full"
+                className="mt-3"
+              />
             </div>
           </div>
         </div>
+
+        <ProductReviews productId={productId} />
       </div>
     </section>
   );

@@ -11,6 +11,7 @@ import {
   UserRound,
   LayoutDashboard,
   LogOut,
+  Heart,
 } from "lucide-react";
 
 import Logo from "@/components/shared/logo";
@@ -35,6 +36,7 @@ import {
 } from "@/components/ui/sheet";
 
 import useCart from "@/features/cart/hooks/use-cart";
+import { useWishlist } from "@/features/wishlist/context/wishlist-context";
 import { authClient } from "@/lib/auth-client";
 
 const navLinks = [
@@ -122,6 +124,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { cartCount, clearCart } = useCart();
+  const { wishlistCount } = useWishlist();
 
   const { data: session, isPending } = authClient.useSession();
 
@@ -177,6 +180,23 @@ export default function Navbar() {
 
         {/* Desktop Actions */}
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
+          {/* Wishlist: visible only to authenticated customers */}
+          {!isPending && user?.role === "normal_user" && (
+            <Link
+              href="/wishlist"
+              aria-label={`Wishlist, ${wishlistCount} items`}
+              className="group relative flex size-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 ring-1 ring-inset ring-rose-200 transition-all duration-300 hover:-translate-y-0.5 hover:rounded-full hover:shadow-lg hover:shadow-rose-200"
+            >
+              <Heart className="size-5 transition-transform duration-300 group-hover:scale-110" />
+
+              {wishlistCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white ring-2 ring-background">
+                  {wishlistCount > 99 ? "99+" : wishlistCount}
+                </span>
+              )}
+            </Link>
+          )}
+
           {/* Cart: visible only to authenticated customers */}
           {!isPending && user?.role === "normal_user" && (
             <Link
@@ -326,6 +346,23 @@ export default function Navbar() {
 
         {/* Mobile Actions */}
         <div className="flex items-center gap-1 lg:hidden">
+          {/* Mobile Wishlist: visible only to authenticated customers */}
+          {!isPending && user?.role === "normal_user" && (
+            <Link
+              href="/wishlist"
+              aria-label={`Wishlist, ${wishlistCount} items`}
+              className="group relative flex size-10 items-center justify-center rounded-full text-rose-500 transition-colors duration-200 hover:bg-secondary"
+            >
+              <Heart className="size-5 transition-transform duration-200 group-hover:scale-110" />
+
+              {wishlistCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
+                  {wishlistCount > 99 ? "99+" : wishlistCount}
+                </span>
+              )}
+            </Link>
+          )}
+
           {/* Mobile Cart: visible only to authenticated customers */}
           {!isPending && user?.role === "normal_user" && (
             <Link
