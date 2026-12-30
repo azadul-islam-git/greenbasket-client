@@ -1,36 +1,139 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GreenBasket Client
+
+GreenBasket is a full-stack grocery marketplace storefront and management dashboard. This repository contains the Next.js client for customers, store managers, and administrators.
+
+- **API server repository:** [greenbasket-server](https://github.com/azadul-islam-git/greenbasket-server)
+- **Live URL:** add the deployed URL here after deployment
+
+## Key Features
+
+- Email/password authentication with BetterAuth, JWT tokens, and role-based access (`normal_user`, `store_manager`, `admin`)
+- Public storefront with product browsing, category/search/offer filters, sorting, pagination, and URL-synced shop filters
+- Cart persisted in `localStorage`
+- Checkout with delivery details and **Cash on Delivery** or **Stripe** online payment
+- Customer dashboard: order history, cancellation rules, profile management
+- Wishlist: save/remove products with a navbar badge and a dedicated `/wishlist` page
+- Product reviews & ratings: purchase-gated reviews with create/edit/delete, star ratings on product cards/details, and a public `/reviews` page
+- Store manager dashboard: store products, product image upload, order status workflow (`pending → confirmed → processing → ready_for_delivery → out_for_delivery → delivered`), profile
+- Admin dashboard: overview statistics, store manager creation/activation, store assignment, transaction monitoring
+- Protected dashboard routes with server session checks and client role guards
+- Floating AI grocery assistant powered by Gemini through the API server
+- Loading skeletons, error states, empty states, and a custom 404 page
+- Responsive UI with Tailwind CSS v4, shadcn-style components on `@base-ui/react`, and `motion` animations
+
+## Tech Stack
+
+- Next.js 16 (App Router, Turbopack) and React 19
+- TypeScript
+- Tailwind CSS v4
+- BetterAuth + MongoDB adapter + JWT plugin
+- `react-hook-form` + `zod` + `sonner`
+- `lucide-react` icons
+- Stripe Checkout (client redirect flow)
+- Gemini API for AI chat (through the Express server)
+
+## Prerequisites
+
+- Node.js 20.9+ (Node.js 22 recommended)
+- npm
+- MongoDB Atlas or local MongoDB instance
+- Running [GreenBasket server](https://github.com/azadul-islam-git/greenbasket-server) on `http://localhost:5000` for products, orders, payments, uploads, admin, and AI endpoints
+
+## Environment Variables
+
+Create `.env.local` in the project root (see `.env.example`):
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `BETTER_AUTH_SECRET` | Yes | Random secret used by BetterAuth; generate with `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | Yes | Base URL of this client, e.g. `http://localhost:3000` |
+| `MONGODB_URI` | Yes | MongoDB connection string shared with the server |
+| `DB_NAME` | Yes | MongoDB database name, e.g. `greenbasket` |
+| `NEXT_PUBLIC_API_URL` | Yes | API **origin only**, no `/api` suffix, e.g. `http://localhost:5000` |
 
 ## Getting Started
 
-First, run the development server:
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Copy `.env.example` to `.env.local` and fill in the values.
+
+3. Start the API server from the sibling/`greenbasket-server` repository:
+
+```bash
+npm install
+npm run dev
+```
+
+4. Start the Next.js dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+5. Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Available Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run dev` — start development server on port 3000
+- `npm run build` — create a production build
+- `npm run start` — serve the production build
+- `npm run lint` — run ESLint
+- `npx tsc --noEmit` — run TypeScript checks
 
-## Learn More
+## Roles and Dashboard Routes
 
-To learn more about Next.js, take a look at the following resources:
+| Role | Dashboard route | Main capabilities |
+| --- | --- | --- |
+| `normal_user` | `/dashboard/customer` | Cart, checkout, payments, orders, profile |
+| `store_manager` | `/dashboard/manager` | Assigned store products, product image upload, order status updates |
+| `admin` | `/dashboard/admin` | Stats, create/activate store managers, assign stores, transactions |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+New users can register as a customer or store manager. Admin accounts must be created directly in the database with `role: "admin"`. Admins can create store manager accounts from the admin dashboard.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project Structure
 
-## Deploy on Vercel
+```text
+src/
+  app/                     # Thin route files (public, auth, dashboard groups)
+  components/
+    layouts/               # Navbar, footer, dashboard shell/header/sidebar/guard
+    shared/                # Logo and shared UI
+    ui/                    # shadcn-style components built on @base-ui/react
+  features/
+    auth/                  # Login/register forms and schemas
+    cart/                  # Cart provider, hook, storage, validation
+    checkout/              # Delivery form, payment, order confirmation
+    dashboard/             # Admin/manager/customer dashboard views and services
+    home/                  # Home page sections
+    orders/                # Order types, APIs, customer/manager order UI
+    products/              # Product APIs, cards, shop, product form
+    profile/               # Profile management and image upload
+    reviews/               # Product reviews, ratings, review forms, all-reviews page
+    wishlist/              # Wishlist context, API, button, wishlist page
+    uploads/               # Shared image upload helper
+    ai-assistant/          # Floating chat widget and hook
+  lib/                     # auth, auth-client, MongoDB client, utils
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Wishlist & Reviews
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Wishlist (`/wishlist`):** available to signed-in customers. The heart button on product cards and product details calls `GET/POST/DELETE /api/wishlists`; the navbar shows the saved item count.
+- **Reviews (`/reviews` and product details):** only customers with a non-cancelled order containing the product can submit a review. Reviews support one per customer/product with edit and delete, and public product listings expose `averageRating` and `reviewCount`.
+
+## Payment Flow
+
+- **COD:** `POST /api/orders` creates orders with `paymentStatus: "unpaid"` and `orderStatus: "pending"`. Stock is reserved when orders are created, and COD orders are marked paid when delivered.
+- **Stripe:** `POST /api/payments/stripe/checkout-session` creates pending orders and redirects to Stripe Checkout. The success page verifies `?session_id=` via `GET /api/payments/stripe/verify-session/:id`. Cancelled payments return to the payment page with `?canceled=1&session_id=`, which expires the session and restores stock.
+- A flat delivery fee of `60` BDT is applied and validated server-side.
+
+## Deployment Notes
+
+- Deploy the Express server on Render/Railway (or similar) and this Next.js app on Vercel.
+- Set `NEXT_PUBLIC_API_URL` to the deployed API origin and `BETTER_AUTH_URL` to the deployed client URL.
+- Use the same `MONGODB_URI` and `DB_NAME` for both apps.
+- Configure the Stripe webhook on the server and set `CLIENT_URL` to the deployed client URL.
+- Ensure HTTPS origins are used for BetterAuth cookies and Stripe redirect URLs.
