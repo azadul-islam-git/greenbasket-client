@@ -1,4 +1,4 @@
-export type PaymentMethod = "cod" | "sslcommerz";
+export type PaymentMethod = "cod" | "stripe";
 
 export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed";
 

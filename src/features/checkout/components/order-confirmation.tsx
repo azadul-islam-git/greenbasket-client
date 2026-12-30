@@ -18,10 +18,7 @@ import useCart from "@/features/cart/hooks/use-cart";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  getCheckoutData,
-  clearCheckoutData,
-} from "@/features/checkout/utils/checkout-storage";
+import { getCheckoutData } from "@/features/checkout/utils/checkout-storage";
 
 interface ConfirmedOrderItem {
   productId: string;

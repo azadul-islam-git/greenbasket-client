@@ -277,7 +277,7 @@ export default function ManagerOverviewPage() {
               </p>
 
               <Link
-                href="/dashboard/manager/products/new"
+                href="/dashboard/manager/add-product"
                 className="mt-4 text-sm font-medium text-primary hover:underline"
               >
                 Add Product
