@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Search, Tag, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import ProductCard from "@/features/products/components/product-card";
-import { getPublicProducts } from "@/features/products/services/product-api";
+import {
+  getPublicProducts,
+  type ProductSortOption,
+} from "@/features/products/services/product-api";
 import type { PublicProduct } from "@/features/products/types/product";
 import { PRODUCT_CATEGORIES } from "@/features/products/constants/product-categories";
 
@@ -13,24 +19,144 @@ const categories = ["All Products", ...PRODUCT_CATEGORIES];
 
 const PRODUCTS_PER_PAGE = 8;
 
-type SortOption =
-  | "default"
-  | "price-low"
-  | "price-high"
-  | "name-asc"
-  | "name-desc";
+const SORT_OPTIONS: Array<{ value: ProductSortOption; label: string }> = [
+  { value: "newest", label: "Newest First" },
+  { value: "price_asc", label: "Price: Low to High" },
+  { value: "price_desc", label: "Price: High to Low" },
+  { value: "name_asc", label: "Name: A to Z" },
+  { value: "name_desc", label: "Name: Z to A" },
+  { value: "discount", label: "Biggest Discount" },
+];
+
+const SORT_VALUES = new Set<ProductSortOption>(
+  SORT_OPTIONS.map((option) => option.value),
+);
+
+function slugifyCategory(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function resolveCategory(raw: string | null): string {
+  if (!raw) return "All Products";
+
+  const normalized = raw.trim().toLowerCase();
+
+  const exactMatch = PRODUCT_CATEGORIES.find(
+    (category) => category.toLowerCase() === normalized,
+  );
+
+  if (exactMatch) return exactMatch;
+
+  const slugMatch = PRODUCT_CATEGORIES.find(
+    (category) => slugifyCategory(category) === normalized,
+  );
+
+  return slugMatch ?? "All Products";
+}
+
+function resolveSort(raw: string | null): ProductSortOption {
+  if (!raw) return "newest";
+
+  const normalized = raw.trim().toLowerCase();
+
+  if (SORT_VALUES.has(normalized as ProductSortOption)) {
+    return normalized as ProductSortOption;
+  }
+
+  // Backwards-compatible aliases.
+  switch (normalized) {
+    case "price-low":
+      return "price_asc";
+    case "price-high":
+      return "price_desc";
+    case "name-asc":
+      return "name_asc";
+    case "name-desc":
+      return "name_desc";
+    default:
+      return "newest";
+  }
+}
 
 export default function ShopPageContent() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All Products");
-  const [sortOption, setSortOption] = useState<SortOption>("default");
-  const [currentPage, setCurrentPage] = useState(1);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams.get("q") ?? "",
+  );
+  const [selectedCategory, setSelectedCategory] = useState(() =>
+    resolveCategory(searchParams.get("category")),
+  );
+  const [sortOption, setSortOption] = useState<ProductSortOption>(() =>
+    resolveSort(searchParams.get("sort")),
+  );
+  const [offersOnly, setOffersOnly] = useState(
+    () => searchParams.get("offers") === "true",
+  );
+  const [currentPage, setCurrentPage] = useState(() =>
+    Math.max(1, Number(searchParams.get("page")) || 1),
+  );
 
   const [products, setProducts] = useState<PublicProduct[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const lastPushedQueryRef = useRef<string | null>(null);
+
+  // Sync external URL changes (for example navbar search) into local filters.
+  useEffect(() => {
+    const queryString = searchParams.toString();
+
+    if (queryString === lastPushedQueryRef.current) {
+      return;
+    }
+
+    lastPushedQueryRef.current = queryString;
+
+    setSearchQuery(searchParams.get("q") ?? "");
+    setSelectedCategory(resolveCategory(searchParams.get("category")));
+    setSortOption(resolveSort(searchParams.get("sort")));
+    setOffersOnly(searchParams.get("offers") === "true");
+    setCurrentPage(Math.max(1, Number(searchParams.get("page")) || 1));
+  }, [searchParams]);
+
+  const syncUrl = useCallback(
+    (next: {
+      q: string;
+      category: string;
+      sort: ProductSortOption;
+      offers: boolean;
+      page: number;
+    }) => {
+      const params = new URLSearchParams();
+      const trimmedQuery = next.q.trim();
+
+      if (trimmedQuery) params.set("q", trimmedQuery);
+      if (next.category !== "All Products") {
+        params.set("category", next.category);
+      }
+      if (next.sort !== "newest") params.set("sort", next.sort);
+      if (next.offers) params.set("offers", "true");
+      if (next.page > 1) params.set("page", String(next.page));
+
+      const queryString = params.toString();
+      lastPushedQueryRef.current = queryString;
+
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+        scroll: false,
+      });
+    },
+    [pathname, router],
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -45,6 +171,8 @@ export default function ShopPageContent() {
           limit: PRODUCTS_PER_PAGE,
           search: searchQuery,
           category: selectedCategory === "All Products" ? "" : selectedCategory,
+          offers: offersOnly,
+          sort: sortOption,
         });
 
         if (!isMounted) return;
@@ -75,51 +203,102 @@ export default function ShopPageContent() {
     return () => {
       isMounted = false;
     };
-  }, [currentPage, searchQuery, selectedCategory]);
-
-  const sortedProducts = useMemo(() => {
-    const sorted = [...products];
-
-    switch (sortOption) {
-      case "price-low":
-        sorted.sort(
-          (a, b) =>
-            (a.discountedPrice ?? a.price) - (b.discountedPrice ?? b.price),
-        );
-        break;
-
-      case "price-high":
-        sorted.sort(
-          (a, b) =>
-            (b.discountedPrice ?? b.price) - (a.discountedPrice ?? a.price),
-        );
-        break;
-
-      case "name-asc":
-        sorted.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-
-      case "name-desc":
-        sorted.sort((a, b) => b.name.localeCompare(a.name));
-        break;
-    }
-
-    return sorted;
-  }, [products, sortOption]);
+  }, [
+    currentPage,
+    searchQuery,
+    selectedCategory,
+    sortOption,
+    offersOnly,
+    reloadKey,
+  ]);
 
   const handleSearch = (value: string) => {
     setSearchQuery(value);
     setCurrentPage(1);
+    syncUrl({
+      q: value,
+      category: selectedCategory,
+      sort: sortOption,
+      offers: offersOnly,
+      page: 1,
+    });
   };
 
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
     setCurrentPage(1);
+    syncUrl({
+      q: searchQuery,
+      category,
+      sort: sortOption,
+      offers: offersOnly,
+      page: 1,
+    });
   };
 
-  const handleSortChange = (value: SortOption) => {
+  const handleSortChange = (value: ProductSortOption) => {
     setSortOption(value);
+    setCurrentPage(1);
+    syncUrl({
+      q: searchQuery,
+      category: selectedCategory,
+      sort: value,
+      offers: offersOnly,
+      page: 1,
+    });
   };
+
+  const handleOffersToggle = () => {
+    const nextOffers = !offersOnly;
+
+    setOffersOnly(nextOffers);
+    setCurrentPage(1);
+    syncUrl({
+      q: searchQuery,
+      category: selectedCategory,
+      sort: sortOption,
+      offers: nextOffers,
+      page: 1,
+    });
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    syncUrl({
+      q: searchQuery,
+      category: selectedCategory,
+      sort: sortOption,
+      offers: offersOnly,
+      page,
+    });
+  };
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setSelectedCategory("All Products");
+    setSortOption("newest");
+    setOffersOnly(false);
+    setCurrentPage(1);
+    syncUrl({
+      q: "",
+      category: "All Products",
+      sort: "newest",
+      offers: false,
+      page: 1,
+    });
+  };
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    selectedCategory !== "All Products" ||
+    offersOnly ||
+    sortOption !== "newest";
+
+  const heading = offersOnly
+    ? "Special Offers"
+    : selectedCategory === "All Products"
+      ? "All Products"
+      : selectedCategory;
 
   return (
     <section className="min-h-screen bg-background">
@@ -166,6 +345,18 @@ export default function ShopPageContent() {
               {category}
             </button>
           ))}
+
+          <button
+            onClick={handleOffersToggle}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              offersOnly
+                ? "bg-accent text-accent-foreground"
+                : "bg-secondary text-foreground hover:bg-secondary/70"
+            }`}
+          >
+            <Tag className="size-3.5" />
+            On Offer
+          </button>
         </div>
 
         <div className="grid grid-cols-1 gap-8 md:grid-cols-[220px_1fr] lg:grid-cols-[250px_1fr]">
@@ -213,6 +404,40 @@ export default function ShopPageContent() {
                   ))}
                 </div>
               </div>
+
+              <div className="border-t border-border" />
+
+              {/* Offers Filter */}
+              <div>
+                <h2 className="mb-4 text-base font-bold text-foreground">
+                  Deals
+                </h2>
+
+                <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={offersOnly}
+                    onChange={handleOffersToggle}
+                    className="size-4 accent-primary"
+                  />
+                  Discounted products only
+                </label>
+              </div>
+
+              {hasActiveFilters && (
+                <>
+                  <div className="border-t border-border" />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={handleClearFilters}
+                  >
+                    <X className="mr-1.5 size-3.5" />
+                    Clear Filters
+                  </Button>
+                </>
+              )}
             </div>
           </aside>
 
@@ -221,13 +446,15 @@ export default function ShopPageContent() {
             <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
                 <h2 className="text-xl font-bold text-foreground">
-                  {selectedCategory === "All Products"
-                    ? "All Products"
-                    : selectedCategory}
+                  {heading}
                 </h2>
 
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Showing {totalProducts} products
+                  {isLoading
+                    ? "Loading products..."
+                    : `Showing ${totalProducts} ${
+                        totalProducts === 1 ? "product" : "products"
+                      }`}
                 </p>
               </div>
 
@@ -235,25 +462,35 @@ export default function ShopPageContent() {
               <select
                 value={sortOption}
                 onChange={(event) =>
-                  handleSortChange(event.target.value as SortOption)
+                  handleSortChange(event.target.value as ProductSortOption)
                 }
                 className="h-10 rounded-lg border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-primary"
                 aria-label="Sort products"
               >
-                <option value="default">Default Sorting</option>
-                <option value="price-low">Price: Low to High</option>
-                <option value="price-high">Price: High to Low</option>
-                <option value="name-asc">Name: A to Z</option>
-                <option value="name-desc">Name: Z to A</option>
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </div>
 
             {/* Loading State */}
             {isLoading ? (
-              <div className="py-16 text-center">
-                <p className="text-sm font-medium text-muted-foreground">
-                  Loading products...
-                </p>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {Array.from({ length: PRODUCTS_PER_PAGE }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="overflow-hidden rounded-2xl border border-border bg-card"
+                  >
+                    <Skeleton className="aspect-square w-full rounded-none" />
+                    <div className="space-y-3 p-4">
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-3 w-1/2" />
+                      <Skeleton className="h-8 w-full" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : error ? (
               /* Error State */
@@ -262,11 +499,18 @@ export default function ShopPageContent() {
                   Unable to load products
                 </h3>
                 <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+                <Button
+                  variant="outline"
+                  className="mt-4"
+                  onClick={() => setReloadKey((key) => key + 1)}
+                >
+                  Try Again
+                </Button>
               </div>
-            ) : sortedProducts.length > 0 ? (
+            ) : products.length > 0 ? (
               /* Product Grid */
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {sortedProducts.map((product) => (
+                {products.map((product) => (
                   <ProductCard
                     key={product._id}
                     product={product}
@@ -283,6 +527,15 @@ export default function ShopPageContent() {
                 <p className="mt-2 text-sm text-muted-foreground">
                   Try another search term or category.
                 </p>
+                {hasActiveFilters && (
+                  <Button
+                    variant="outline"
+                    className="mt-4"
+                    onClick={handleClearFilters}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
               </div>
             )}
 
@@ -290,7 +543,7 @@ export default function ShopPageContent() {
             {!isLoading && !error && totalPages > 1 && (
               <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
                 <button
-                  onClick={() => setCurrentPage((page) => page - 1)}
+                  onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage === 1}
                   className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -303,7 +556,7 @@ export default function ShopPageContent() {
                 ).map((page) => (
                   <button
                     key={page}
-                    onClick={() => setCurrentPage(page)}
+                    onClick={() => handlePageChange(page)}
                     aria-current={currentPage === page ? "page" : undefined}
                     className={`size-10 rounded-lg text-sm font-semibold transition-colors ${
                       currentPage === page
@@ -316,7 +569,7 @@ export default function ShopPageContent() {
                 ))}
 
                 <button
-                  onClick={() => setCurrentPage((page) => page + 1)}
+                  onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
                   className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
                 >

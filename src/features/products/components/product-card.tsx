@@ -5,11 +5,10 @@ import { ArrowUpRight, ShoppingBasket } from "lucide-react";
 import useCart from "@/features/cart/hooks/use-cart";
 
 import { Button } from "@/components/ui/button";
-import type { FeaturedProduct } from "@/features/home/data/featured-products";
 import type { PublicProduct } from "@/features/products/types/product";
 
 interface ProductCardProps {
-  product: (FeaturedProduct & { isAvailable?: boolean }) | PublicProduct;
+  product: PublicProduct;
   variant?: "featured" | "shop";
 }
 
@@ -17,48 +16,34 @@ export default function ProductCard({
   product,
   variant = "featured",
 }: ProductCardProps) {
-  const isPublicProduct = "_id" in product;
   const { addItem } = useCart();
 
-  const handleAddToCart = () => {
-    if (!("_id" in product) || product.stock <= 0) return;
+  const hasDiscount =
+    product.discountedPrice !== undefined &&
+    product.discountedPrice !== null &&
+    product.discountedPrice > 0 &&
+    product.discountedPrice < product.price;
 
-    const sellingPrice =
-      product.discountedPrice &&
-      product.discountedPrice > 0 &&
-      product.discountedPrice < product.price
-        ? product.discountedPrice
-        : product.price;
+  const displayPrice = hasDiscount ? product.discountedPrice! : product.price;
+  const originalPrice = hasDiscount ? product.price : undefined;
+  const isAvailable = product.stock > 0;
+
+  const handleAddToCart = () => {
+    if (!isAvailable) return;
 
     addItem({
       id: product._id,
       name: product.name,
       category: product.category,
-      price: sellingPrice,
-      originalPrice: sellingPrice < product.price ? product.price : undefined,
+      price: displayPrice,
+      originalPrice,
       unit: product.unit,
       image: product.image,
       stock: product.stock,
     });
   };
 
-  const productId = isPublicProduct ? product._id : product.id;
-  const originalPrice = isPublicProduct
-    ? product.discountedPrice
-      ? product.price
-      : undefined
-    : product.originalPrice;
-
-  const displayPrice =
-    isPublicProduct && product.discountedPrice
-      ? product.discountedPrice
-      : product.price;
-
-  const isAvailable = isPublicProduct
-    ? product.stock > 0
-    : product.isAvailable !== false;
-
-  const hasDiscount = Boolean(originalPrice);
+  const productId = product._id;
   const isShopCard = variant === "shop";
 
   return (
@@ -133,7 +118,7 @@ export default function ProductCard({
           </Button>
         ) : (
           <Button
-            disabled={!isAvailable || !isPublicProduct}
+            disabled={!isAvailable}
             onClick={handleAddToCart}
             className="mt-4 h-10 w-full rounded-full font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
           >

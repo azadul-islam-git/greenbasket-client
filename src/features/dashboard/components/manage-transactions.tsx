@@ -62,6 +62,7 @@ export default function ManageTransactions() {
             <option value="unpaid">Unpaid</option>
             <option value="pending">Pending</option>
             <option value="paid">Paid</option>
+            <option value="failed">Failed</option>
           </select>
         </div>
       </div>

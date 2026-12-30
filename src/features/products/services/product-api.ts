@@ -17,11 +17,21 @@ export async function getPublicProductById(id: string): Promise<PublicProduct> {
   return result.data;
 }
 
+export type ProductSortOption =
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "name_asc"
+  | "name_desc"
+  | "discount";
+
 interface GetPublicProductsParams {
   page?: number;
   limit?: number;
   search?: string;
   category?: string;
+  offers?: boolean;
+  sort?: ProductSortOption;
 }
 
 interface PublicProductsResponse {
@@ -39,13 +49,20 @@ export async function getPublicProducts({
   limit = 8,
   search = "",
   category = "",
+  offers = false,
+  sort = "newest",
 }: GetPublicProductsParams = {}): Promise<PublicProductsResponse> {
   const params = new URLSearchParams({
     page: String(page),
     limit: String(limit),
     search,
     category,
+    sort,
   });
+
+  if (offers) {
+    params.set("offers", "true");
+  }
 
   const response = await fetch(`${API_URL}/api/products?${params.toString()}`);
 

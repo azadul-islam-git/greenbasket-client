@@ -35,6 +35,7 @@ interface ConfirmedOrder {
   items: ConfirmedOrderItem[];
   paymentMethod: PaymentMethod;
   paymentStatus: string;
+  transactionId?: string;
   orderStatus: string;
   subtotal: number;
   deliveryFee: number;
@@ -291,7 +292,15 @@ export default function OrderConfirmation() {
                 <span className="text-muted-foreground">Order Status</span>
 
                 <span className="font-medium capitalize">
-                  {order.orderStatus}
+                  {order.orderStatus.replace(/_/g, " ")}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">Payment Status</span>
+
+                <span className="font-medium capitalize">
+                  {order.paymentStatus}
                 </span>
               </div>
             </CardContent>
@@ -356,20 +365,39 @@ export default function OrderConfirmation() {
             <CardTitle>Payment Information</CardTitle>
           </CardHeader>
 
-          <CardContent className="flex items-center justify-between gap-4">
-            <div>
-              <p className="font-medium">Payment Method</p>
+          <CardContent className="space-y-4">
+            {orders.map((order, index) => (
+              <div
+                key={order._id}
+                className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4 last:border-0 last:pb-0"
+              >
+                <div>
+                  <p className="font-medium">
+                    Order {index + 1} ·{" "}
+                    {order.paymentMethod === "cod"
+                      ? "Cash on Delivery"
+                      : "Online Payment (Stripe)"}
+                  </p>
 
-              <p className="mt-1 text-sm text-muted-foreground">
-                {orders[0].paymentMethod === "cod"
-                  ? "Cash on Delivery"
-                  : "Online Payment (Stripe)"}
-              </p>
-            </div>
+                  {order.transactionId && (
+                    <p className="mt-1 break-all text-xs text-muted-foreground">
+                      Transaction ID:{" "}
+                      <span className="font-mono">{order.transactionId}</span>
+                    </p>
+                  )}
 
-            <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium capitalize text-foreground">
-              {orders[0].paymentStatus}
-            </span>
+                  {order.paymentMethod === "cod" && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Pay in cash when your order is delivered.
+                    </p>
+                  )}
+                </div>
+
+                <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium capitalize text-foreground">
+                  {order.paymentStatus}
+                </span>
+              </div>
+            ))}
           </CardContent>
         </Card>
       </div>

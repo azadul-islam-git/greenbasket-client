@@ -13,13 +13,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const statusOptions: OrderStatus[] = [
-  "confirmed",
-  "cancelled",
-  "ready_for_delivery",
-  "out_for_delivery",
-  "delivered",
-];
+const nextStatusOptions: Record<OrderStatus, OrderStatus[]> = {
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["processing", "cancelled"],
+  processing: ["ready_for_delivery", "cancelled"],
+  ready_for_delivery: ["out_for_delivery"],
+  out_for_delivery: ["delivered"],
+  delivered: [],
+  cancelled: [],
+};
 
 export default function ManagerOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -93,11 +95,17 @@ export default function ManagerOrders() {
     try {
       setUpdatingOrderId(order._id);
 
-      await updateOrderStatus(order._id, newStatus);
+      const result = await updateOrderStatus(order._id, newStatus);
 
       setOrders((previous) =>
         previous.map((item) =>
-          item._id === order._id ? { ...item, orderStatus: newStatus } : item,
+          item._id === order._id
+            ? {
+                ...item,
+                orderStatus: newStatus,
+                paymentStatus: result.data?.paymentStatus ?? item.paymentStatus,
+              }
+            : item,
         ),
       );
 
@@ -155,6 +163,7 @@ export default function ManagerOrders() {
     <div className="space-y-5">
       {orders.map((order) => {
         const selectedStatus = selectedStatuses[order._id] ?? order.orderStatus;
+        const availableStatuses = nextStatusOptions[order.orderStatus] ?? [];
 
         return (
           <div
@@ -221,21 +230,20 @@ export default function ManagerOrders() {
                     )
                   }
                   disabled={
-                    order.orderStatus === "cancelled" ||
-                    order.orderStatus === "delivered" ||
+                    availableStatuses.length === 0 ||
                     updatingOrderId === order._id
                   }
                   className="h-10 rounded-md border border-input bg-background px-3 text-sm"
                 >
-                  <option value={order.orderStatus}>{order.orderStatus}</option>
+                  <option value={order.orderStatus}>
+                    {order.orderStatus.replaceAll("_", " ")}
+                  </option>
 
-                  {statusOptions
-                    .filter((status) => status !== order.orderStatus)
-                    .map((status) => (
-                      <option key={status} value={status}>
-                        {status.replaceAll("_", " ")}
-                      </option>
-                    ))}
+                  {availableStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status.replaceAll("_", " ")}
+                    </option>
+                  ))}
                 </select>
 
                 <Button
@@ -244,8 +252,7 @@ export default function ManagerOrders() {
                     !selectedStatuses[order._id] ||
                     selectedStatuses[order._id] === order.orderStatus ||
                     updatingOrderId === order._id ||
-                    order.orderStatus === "cancelled" ||
-                    order.orderStatus === "delivered"
+                    availableStatuses.length === 0
                   }
                 >
                   {updatingOrderId === order._id

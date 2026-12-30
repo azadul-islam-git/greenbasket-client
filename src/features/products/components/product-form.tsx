@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useRef, useState } from "react";
+import Image from "next/image";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
+import { ImagePlus, LoaderCircle } from "lucide-react";
 
 import {
   createProduct,
   updateProduct,
 } from "@/features/products/services/product-api";
+import { uploadImage, validateImageFile } from "@/features/uploads/services/upload-api";
 
 import type { ManagerProduct } from "@/features/products/types/product";
 
@@ -32,7 +35,7 @@ const productSchema = z
           PRODUCT_CATEGORIES.some((allowed) => allowed === category),
         "Please select a valid product category.",
       ),
-    image: z.string().trim().url("Enter a valid image URL."),
+    image: z.string().trim().url("Upload an image or enter a valid image URL."),
     price: z.coerce.number().positive("Price must be greater than zero."),
     discountedPrice: z.string(),
     unit: z.string().trim().min(1, "Product unit is required."),
@@ -69,12 +72,17 @@ interface ProductFormProps {
 }
 
 export default function ProductForm({ product, onSuccess }: ProductFormProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState("");
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    control,
     formState: { errors },
   } = useForm<ProductFormValues, undefined, ValidatedProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -90,6 +98,48 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
       stock: product?.stock ?? 0,
     },
   });
+
+  const imageValue = useWatch({ control, name: "image" });
+  const hasPreview =
+    typeof imageValue === "string" && /^https?:\/\//i.test(imageValue.trim());
+
+  async function handleImageUpload(file: File | undefined) {
+    if (!file) return;
+
+    const validationError = validateImageFile(file);
+
+    if (validationError) {
+      toast.error(validationError);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const imageUrl = await uploadImage(file);
+
+      setValue("image", imageUrl, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      setUploadedFileName(file.name);
+
+      toast.success("Product image uploaded successfully.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to upload image.",
+      );
+    } finally {
+      setIsUploading(false);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  }
 
   async function onSubmit(values: ValidatedProductFormValues) {
     const productData = {
@@ -116,6 +166,7 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
         await createProduct(productData);
         toast.success("Product created successfully.");
         reset();
+        setUploadedFileName("");
         onSuccess?.();
       }
     } catch (error) {
@@ -175,13 +226,76 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
         )}
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="image">Product Image URL</Label>
-        <Input
-          id="image"
-          {...register("image")}
-          placeholder="https://example.com/product.jpg"
-        />
+      <div className="space-y-3">
+        <Label htmlFor="product-image-file">Product Image</Label>
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          <div className="relative flex size-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-secondary/40">
+            {hasPreview ? (
+              <Image
+                src={imageValue.trim()}
+                alt="Product preview"
+                fill
+                sizes="128px"
+                className="object-cover"
+              />
+            ) : (
+              <ImagePlus className="size-8 text-muted-foreground" />
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-3">
+            <input
+              ref={fileInputRef}
+              id="product-image-file"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(event) => void handleImageUpload(event.target.files?.[0])}
+            />
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isUploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {isUploading ? (
+                  <LoaderCircle className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <ImagePlus className="mr-2 size-4" />
+                )}
+                {isUploading ? "Uploading..." : "Upload Image"}
+              </Button>
+
+              <p className="text-xs text-muted-foreground">
+                JPG, PNG or WEBP. Maximum size: 10 MB.
+              </p>
+            </div>
+
+            {uploadedFileName && (
+              <p className="truncate text-xs text-primary">
+                Uploaded: {uploadedFileName}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="image"
+                className="text-xs font-normal text-muted-foreground"
+              >
+                Or paste an image URL
+              </Label>
+              <Input
+                id="image"
+                {...register("image")}
+                placeholder="https://example.com/product.jpg"
+              />
+            </div>
+          </div>
+        </div>
+
         {errors.image && (
           <p className="text-sm text-destructive">{errors.image.message}</p>
         )}
@@ -247,14 +361,16 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
         </div>
       </div>
 
-      <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting
-          ? product
-            ? "Updating Product..."
-            : "Creating Product..."
-          : product
-            ? "Update Product"
-            : "Create Product"}
+      <Button type="submit" disabled={isSubmitting || isUploading}>
+        {isUploading
+          ? "Uploading image..."
+          : isSubmitting
+            ? product
+              ? "Updating Product..."
+              : "Creating Product..."
+            : product
+              ? "Update Product"
+              : "Create Product"}
       </Button>
     </form>
   );

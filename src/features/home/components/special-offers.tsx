@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Tag } from "lucide-react";
 import { motion } from "motion/react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import ProductCard from "@/features/products/components/product-card";
 import { getPublicProducts } from "@/features/products/services/product-api";
 import type { PublicProduct } from "@/features/products/types/product";
@@ -21,20 +22,13 @@ export default function SpecialOffers() {
       try {
         const result = await getPublicProducts({
           page: 1,
-          limit: 50,
+          limit: 3,
+          offers: true,
+          sort: "discount",
         });
 
-        const discountedProducts = result.products
-          .filter(
-            (product) =>
-              product.discountedPrice !== undefined &&
-              product.discountedPrice > 0 &&
-              product.discountedPrice < product.price,
-          )
-          .slice(0, 3);
-
         if (isMounted) {
-          setProducts(discountedProducts);
+          setProducts(result.products);
         }
       } catch (error) {
         if (isMounted) {
@@ -119,15 +113,31 @@ export default function SpecialOffers() {
 
         {/* Offer Products */}
         {isLoading ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            Loading special offers...
-          </p>
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="overflow-hidden rounded-2xl border border-border bg-card"
+              >
+                <Skeleton className="aspect-square w-full rounded-none" />
+                <div className="space-y-3 p-4">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : error ? (
-          <p className="py-10 text-center text-sm text-destructive">{error}</p>
+          <div className="rounded-2xl border border-dashed border-border py-10 text-center">
+            <p className="text-sm text-destructive">{error}</p>
+          </div>
         ) : products.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            No special offers available right now.
-          </p>
+          <div className="rounded-2xl border border-dashed border-border py-10 text-center">
+            <p className="text-sm text-muted-foreground">
+              No special offers available right now.
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
             {products.map((product, index) => (

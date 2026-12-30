@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   getAdminDashboardStats,
   type AdminDashboardStats,
@@ -35,11 +36,22 @@ export default function AdminOverviewPageContent() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-100 items-center justify-center">
-        <p className="text-sm text-muted-foreground">
-          Loading admin dashboard...
-        </p>
-      </div>
+      <main className="space-y-8">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-9 w-48" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div key={index} className="rounded-xl border bg-background p-5">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="mt-3 h-8 w-20" />
+            </div>
+          ))}
+        </div>
+      </main>
     );
   }
 

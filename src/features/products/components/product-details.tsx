@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import useCart from "@/features/cart/hooks/use-cart";
 import { getPublicProductById } from "@/features/products/services/product-api";
 import type { PublicProduct } from "@/features/products/types/product";
@@ -85,8 +86,21 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
 
   if (isLoading) {
     return (
-      <section className="flex min-h-[60vh] items-center justify-center px-4">
-        <p className="text-muted-foreground">Loading product...</p>
+      <section className="mx-auto max-w-6xl px-4 py-12">
+        <Skeleton className="h-9 w-32" />
+
+        <div className="mt-8 grid gap-10 lg:grid-cols-2">
+          <Skeleton className="aspect-square w-full rounded-3xl" />
+
+          <div className="space-y-4">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-10 w-3/4" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-10 w-40" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        </div>
       </section>
     );
   }

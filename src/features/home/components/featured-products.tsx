@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import ProductCard from "@/features/products/components/product-card";
 import { getPublicProducts } from "@/features/products/services/product-api";
 import type { PublicProduct } from "@/features/products/types/product";
@@ -82,15 +83,31 @@ export default function FeaturedProducts() {
 
         {/* Product Grid */}
         {isLoading ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            Loading featured products...
-          </p>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div
+                key={index}
+                className="overflow-hidden rounded-2xl border border-border bg-card"
+              >
+                <Skeleton className="aspect-square w-full rounded-none" />
+                <div className="space-y-3 p-4">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : error ? (
-          <p className="py-10 text-center text-sm text-destructive">{error}</p>
+          <div className="rounded-2xl border border-dashed border-border py-10 text-center">
+            <p className="text-sm text-destructive">{error}</p>
+          </div>
         ) : products.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            No featured products available right now.
-          </p>
+          <div className="rounded-2xl border border-dashed border-border py-10 text-center">
+            <p className="text-sm text-muted-foreground">
+              No featured products available right now.
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-3">
             {products.map((product, index) => (

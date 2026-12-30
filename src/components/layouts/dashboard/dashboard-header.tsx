@@ -54,6 +54,11 @@ const navigation = {
       icon: Users,
     },
     {
+      label: "Assign Store",
+      href: "/dashboard/admin/assign-store",
+      icon: Store,
+    },
+    {
       label: "Manage Transactions",
       href: "/dashboard/admin/transactions",
       icon: ReceiptText,
@@ -78,7 +83,7 @@ const navigation = {
     },
     {
       label: "Add Products",
-      href: "/dashboard/manager/products/new",
+      href: "/dashboard/manager/add-product",
       icon: PackagePlus,
     },
     {
@@ -124,11 +129,12 @@ const navigation = {
 
 const pageTitles = [
   { href: "/dashboard/admin/store-managers", title: "Manage Store Managers" },
+  { href: "/dashboard/admin/assign-store", title: "Assign Store" },
   { href: "/dashboard/admin/transactions", title: "Manage Transactions" },
   { href: "/dashboard/admin/profile", title: "Admin Profile" },
   { href: "/dashboard/admin", title: "Admin Overview" },
 
-  { href: "/dashboard/manager/products/new", title: "Add Products" },
+  { href: "/dashboard/manager/add-product", title: "Add Products" },
   { href: "/dashboard/manager/products", title: "My Store" },
   { href: "/dashboard/manager/orders", title: "Manage Orders" },
   { href: "/dashboard/manager/profile", title: "Manager Profile" },

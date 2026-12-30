@@ -5,6 +5,7 @@ export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed";
 export type OrderStatus =
   | "pending"
   | "confirmed"
+  | "processing"
   | "cancelled"
   | "ready_for_delivery"
   | "out_for_delivery"
@@ -44,6 +45,7 @@ export interface Order {
   phone: string;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  transactionId?: string;
   orderStatus: OrderStatus;
   subtotal: number;
   total: number;

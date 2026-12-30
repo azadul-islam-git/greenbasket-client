@@ -4,17 +4,23 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import {
+  AlertCircle,
   Banknote,
   CheckCircle2,
   CreditCard,
+  Info,
+  LoaderCircle,
   Mail,
   MapPin,
   Phone,
   UserRound,
 } from "lucide-react";
 
+import { Skeleton } from "@/components/ui/skeleton";
+
 import useCart from "@/features/cart/hooks/use-cart";
 import {
+  cancelStripeCheckoutSession,
   createOrder,
   createStripeCheckoutSession,
 } from "@/features/orders/services/order-api";
@@ -55,6 +61,51 @@ const formatPrice = (price: number) =>
     maximumFractionDigits: 0,
   }).format(price);
 
+function PaymentPageSkeleton() {
+  return (
+    <section className="container mx-auto px-4 py-12">
+      <div className="mb-8 space-y-3">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <div className="rounded-xl border border-border bg-card p-6">
+            <Skeleton className="mb-5 h-6 w-44" />
+            <div className="space-y-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="flex items-center gap-3">
+                  <Skeleton className="size-5 rounded-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-6">
+            <Skeleton className="mb-5 h-6 w-52" />
+            <div className="space-y-4">
+              <Skeleton className="h-20 w-full rounded-lg" />
+              <Skeleton className="h-20 w-full rounded-lg" />
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-6">
+          <Skeleton className="mb-5 h-6 w-36" />
+          <div className="space-y-4">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-6 w-full" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function PaymentPageContent() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
@@ -67,7 +118,48 @@ export default function PaymentPageContent() {
     null,
   );
 
+  const [messageTone, setMessageTone] = useState<"error" | "info">("error");
+
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Handle the customer returning from Stripe after cancelling payment.
+  useEffect(() => {
+    if (!session?.user) return;
+
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("canceled") !== "1") return;
+
+    const stripeSessionId = params.get("session_id");
+    let isActive = true;
+
+    async function handleCancelledPayment() {
+      // Let the effect finish before updating state.
+      await Promise.resolve();
+
+      if (stripeSessionId) {
+        try {
+          await cancelStripeCheckoutSession(stripeSessionId);
+        } catch (error) {
+          console.error("Failed to cancel Stripe checkout session:", error);
+        }
+      }
+
+      if (!isActive) return;
+
+      window.history.replaceState({}, "", window.location.pathname);
+      setMessageTone("info");
+      setSubmissionMessage(
+        "Your payment was cancelled. Your cart is still saved, so you can try again whenever you are ready.",
+      );
+    }
+
+    void handleCancelledPayment();
+
+    return () => {
+      isActive = false;
+    };
+  }, [session?.user]);
 
   useEffect(() => {
     if (isPending) return;
@@ -101,8 +193,9 @@ export default function PaymentPageContent() {
     setSubmissionMessage(null);
 
     if (!deliveryInfo || items.length === 0) {
+      setMessageTone("error");
       setSubmissionMessage(
-        "Your delivery information or cart items are missing.",
+        "Your delivery information or cart items are missing. Please return to checkout and try again.",
       );
       return;
     }
@@ -169,6 +262,7 @@ export default function PaymentPageContent() {
     } catch (error) {
       console.error("Failed to place order:", error);
 
+      setMessageTone("error");
       setSubmissionMessage(
         error instanceof Error
           ? error.message
@@ -179,16 +273,16 @@ export default function PaymentPageContent() {
     }
   };
 
-  if (isPending || !session?.user || session.user.role !== "normal_user") {
+  if (isPending || !session?.user) {
+    return <PaymentPageSkeleton />;
+  }
+
+  if (session.user.role !== "normal_user") {
     return null;
   }
 
   if (!hasHydrated) {
-    return (
-      <section className="container mx-auto px-4 py-20 text-center">
-        <p className="text-muted-foreground">Loading your order...</p>
-      </section>
-    );
+    return <PaymentPageSkeleton />;
   }
 
   if (items.length === 0) {
@@ -358,9 +452,21 @@ export default function PaymentPageContent() {
 
           {/* Submission Message */}
           {submissionMessage && (
-            <p className="rounded-md border border-border bg-secondary/40 p-3 text-sm text-foreground">
-              {submissionMessage}
-            </p>
+            <div
+              role={messageTone === "error" ? "alert" : "status"}
+              className={`flex items-start gap-3 rounded-lg border p-4 text-sm ${
+                messageTone === "error"
+                  ? "border-destructive/30 bg-destructive/10 text-destructive"
+                  : "border-primary/30 bg-primary/5 text-foreground"
+              }`}
+            >
+              {messageTone === "error" ? (
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              ) : (
+                <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+              )}
+              <p>{submissionMessage}</p>
+            </div>
           )}
 
           {/* Place Order */}
@@ -369,8 +475,13 @@ export default function PaymentPageContent() {
             onClick={handlePlaceOrder}
             disabled={isSubmitting}
           >
+            {isSubmitting && (
+              <LoaderCircle className="mr-2 size-4 animate-spin" />
+            )}
             {isSubmitting
-              ? "Processing..."
+              ? paymentMethod === "stripe"
+                ? "Redirecting to Stripe..."
+                : "Placing Order..."
               : paymentMethod === "stripe"
                 ? "Proceed to Payment"
                 : "Place Order"}

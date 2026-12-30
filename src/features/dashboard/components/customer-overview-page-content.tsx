@@ -21,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 const statusStyles: Record<OrderStatus, string> = {
   pending: "bg-amber-100 text-amber-800 border-amber-200",
   confirmed: "bg-blue-100 text-blue-800 border-blue-200",
+  processing: "bg-sky-100 text-sky-800 border-sky-200",
   cancelled: "bg-red-100 text-red-800 border-red-200",
   ready_for_delivery: "bg-indigo-100 text-indigo-800 border-indigo-200",
   out_for_delivery: "bg-purple-100 text-purple-800 border-purple-200",

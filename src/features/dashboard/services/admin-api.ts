@@ -67,6 +67,39 @@ export async function getAllStoreManagers(): Promise<StoreManager[]> {
   return result.data;
 }
 
+export interface CreateStoreManagerData {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export async function createStoreManager(
+  data: CreateStoreManagerData,
+): Promise<StoreManager> {
+  const { data: tokenData, error } = await authClient.token();
+
+  if (error || !tokenData?.token) {
+    throw new Error("Unable to retrieve authentication token.");
+  }
+
+  const response = await fetch(`${API_URL}/api/admin/store-managers`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${tokenData.token}`,
+    },
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to create store manager.");
+  }
+
+  return result.data;
+}
+
 export async function updateStoreManagerStatus(
   managerId: string,
   isActive: boolean,
