@@ -30,7 +30,7 @@ const formatPrice = (price: number) =>
 export default function CheckoutPageContent() {
   const { items, subtotal, cartCount } = useCart();
   const router = useRouter();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
 
   const {
     register,
@@ -51,16 +51,32 @@ export default function CheckoutPageContent() {
   });
 
   useEffect(() => {
-    if (session?.user) {
-      setValue("fullName", session.user.name || "");
-      setValue("email", session.user.email || "");
+    if (isPending) return;
+
+    if (!session?.user) {
+      router.replace(
+        `/login?callbackURL=${encodeURIComponent("/dashboard/customer/checkout")}`,
+      );
+      return;
     }
-  }, [session, setValue]);
+
+    if (session.user.role !== "normal_user") {
+      router.replace("/");
+      return;
+    }
+
+    setValue("fullName", session.user.name || "");
+    setValue("email", session.user.email || "");
+  }, [session, isPending, router, setValue]);
 
   const onSubmit = (data: CheckoutFormValues) => {
     saveCheckoutData(data);
     router.push("/dashboard/customer/checkout/payment");
   };
+
+  if (isPending || !session?.user || session.user.role !== "normal_user") {
+    return null;
+  }
 
   if (items.length === 0) {
     return (

@@ -7,15 +7,9 @@ import { Input } from "@/components/ui/input";
 import ProductCard from "@/features/products/components/product-card";
 import { getPublicProducts } from "@/features/products/services/product-api";
 import type { PublicProduct } from "@/features/products/types/product";
+import { PRODUCT_CATEGORIES } from "@/features/products/constants/product-categories";
 
-const categories = [
-  "All Products",
-  "Fruits & Vegetables",
-  "Dairy & Eggs",
-  "Beverages",
-  "Bakery & Snacks",
-  "Pantry Staples",
-];
+const categories = ["All Products", ...PRODUCT_CATEGORIES];
 
 const PRODUCTS_PER_PAGE = 8;
 

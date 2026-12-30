@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 
 import type { CartItem } from "@/features/cart/types/cart";
 
@@ -111,12 +112,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cartSnapshot]);
 
   const addItem = (product: Omit<CartItem, "quantity">, quantity = 1) => {
-    if (product.stock <= 0) return;
+    if (product.stock <= 0) {
+      toast.error(`${product.name} is currently out of stock.`);
+      return;
+    }
 
     const currentItems = readCart();
     const existingItem = currentItems.find((item) => item.id === product.id);
 
     if (existingItem) {
+      if (existingItem.quantity >= product.stock) {
+        toast.error(`You've reached the available stock for ${product.name}.`);
+        return;
+      }
+
       const updatedItems = currentItems.map((item) =>
         item.id === product.id
           ? {
@@ -128,6 +137,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
 
       saveCart(updatedItems);
+      toast.success(`${product.name} quantity updated in your cart.`);
       return;
     }
 
@@ -138,6 +148,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         quantity: Math.min(Math.max(quantity, 1), product.stock),
       },
     ]);
+
+    toast.success(`${product.name} added to your cart.`);
   };
 
   const updateQuantity = (id: string | number, quantity: number) => {

@@ -28,6 +28,21 @@ export const auth = betterAuth({
 
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // Prevent public registration with unauthorized roles.
+      if (ctx.path === "/sign-up/email") {
+        const requestedRole = ctx.body?.role;
+
+        if (
+          requestedRole !== undefined &&
+          !["normal_user", "store_manager"].includes(requestedRole)
+        ) {
+          throw new APIError("FORBIDDEN", {
+            message: "You cannot register with this role.",
+          });
+        }
+      }
+
+      // Prevent users from changing their own role.
       if (ctx.path === "/update-user" && "role" in (ctx.body ?? {})) {
         throw new APIError("FORBIDDEN", {
           message: "You are not allowed to change your account role.",

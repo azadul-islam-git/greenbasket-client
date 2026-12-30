@@ -121,7 +121,7 @@ export default function Navbar() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const { cartCount } = useCart();
+  const { cartCount, clearCart } = useCart();
 
   const { data: session, isPending } = authClient.useSession();
 
@@ -142,6 +142,7 @@ export default function Navbar() {
         return;
       }
 
+      clearCart();
       setMobileMenuOpen(false);
 
       router.push("/");
@@ -149,6 +150,7 @@ export default function Navbar() {
       console.error("Unexpected logout error:", error);
     }
   }
+
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
       {/* Desktop First Row / Mobile Header */}
@@ -175,20 +177,22 @@ export default function Navbar() {
 
         {/* Desktop Actions */}
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
-          {/* Cart */}
-          <Link
-            href="/dashboard/customer/cart"
-            aria-label={`Shopping cart, ${cartCount} items`}
-            className="group relative flex size-11 items-center justify-center rounded-2xl bg-linear-to-br from-[#E9FBD0] to-[#CFF5DF] text-[#064A32] ring-1 ring-inset ring-[#12935C]/20 transition-all duration-300 hover:-translate-y-0.5 hover:rounded-full hover:shadow-lg hover:shadow-[#12935C]/25"
-          >
-            <ShoppingBasket className="size-5 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" />
+          {/* Cart: visible only to authenticated customers */}
+          {!isPending && user?.role === "normal_user" && (
+            <Link
+              href="/dashboard/customer/cart"
+              aria-label={`Shopping cart, ${cartCount} items`}
+              className="group relative flex size-11 items-center justify-center rounded-2xl bg-linear-to-br from-[#E9FBD0] to-[#CFF5DF] text-[#064A32] ring-1 ring-inset ring-[#12935C]/20 transition-all duration-300 hover:-translate-y-0.5 hover:rounded-full hover:shadow-lg hover:shadow-[#12935C]/25"
+            >
+              <ShoppingBasket className="size-5 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" />
 
-            {cartCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-[#064A32] text-[10px] font-bold text-[#B9F238] ring-2 ring-background transition-transform duration-300 group-hover:scale-110">
-                {cartCount > 99 ? "99+" : cartCount}
-              </span>
-            )}
-          </Link>
+              {cartCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-[#064A32] text-[10px] font-bold text-[#B9F238] ring-2 ring-background transition-transform duration-300 group-hover:scale-110">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+            </Link>
+          )}
 
           {/* Authentication Actions */}
           {!isPending &&
@@ -322,20 +326,22 @@ export default function Navbar() {
 
         {/* Mobile Actions */}
         <div className="flex items-center gap-1 lg:hidden">
-          {/* Mobile Cart */}
-          <Link
-            href="/dashboard/customer/cart"
-            aria-label={`Shopping cart, ${cartCount} items`}
-            className="group relative flex size-10 items-center justify-center rounded-full text-foreground transition-colors duration-200 hover:bg-secondary"
-          >
-            <ShoppingBasket className="size-5 transition-transform duration-200 group-hover:-translate-y-0.5" />
+          {/* Mobile Cart: visible only to authenticated customers */}
+          {!isPending && user?.role === "normal_user" && (
+            <Link
+              href="/dashboard/customer/cart"
+              aria-label={`Shopping cart, ${cartCount} items`}
+              className="group relative flex size-10 items-center justify-center rounded-full text-foreground transition-colors duration-200 hover:bg-secondary"
+            >
+              <ShoppingBasket className="size-5 transition-transform duration-200 group-hover:-translate-y-0.5" />
 
-            {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">
-                {cartCount > 99 ? "99+" : cartCount}
-              </span>
-            )}
-          </Link>
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+            </Link>
+          )}
 
           {/* Mobile Sheet Menu */}
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>

@@ -1,6 +1,8 @@
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ShoppingBasket } from "lucide-react";
+import useCart from "@/features/cart/hooks/use-cart";
 
 import { Button } from "@/components/ui/button";
 import type { FeaturedProduct } from "@/features/home/data/featured-products";
@@ -16,6 +18,29 @@ export default function ProductCard({
   variant = "featured",
 }: ProductCardProps) {
   const isPublicProduct = "_id" in product;
+  const { addItem } = useCart();
+
+  const handleAddToCart = () => {
+    if (!("_id" in product) || product.stock <= 0) return;
+
+    const sellingPrice =
+      product.discountedPrice &&
+      product.discountedPrice > 0 &&
+      product.discountedPrice < product.price
+        ? product.discountedPrice
+        : product.price;
+
+    addItem({
+      id: product._id,
+      name: product.name,
+      category: product.category,
+      price: sellingPrice,
+      originalPrice: sellingPrice < product.price ? product.price : undefined,
+      unit: product.unit,
+      image: product.image,
+      stock: product.stock,
+    });
+  };
 
   const productId = isPublicProduct ? product._id : product.id;
   const originalPrice = isPublicProduct
@@ -108,11 +133,12 @@ export default function ProductCard({
           </Button>
         ) : (
           <Button
-            disabled
-            className="mt-4 h-10 w-full rounded-full font-semibold"
+            disabled={!isAvailable || !isPublicProduct}
+            onClick={handleAddToCart}
+            className="mt-4 h-10 w-full rounded-full font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
           >
             <ShoppingBasket className="mr-2 size-4" />
-            Add to Cart
+            {isAvailable ? "Add to Cart" : "Out of Stock"}
           </Button>
         )}
       </div>

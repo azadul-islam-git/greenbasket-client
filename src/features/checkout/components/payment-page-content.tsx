@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import {
   Banknote,
   CheckCircle2,
@@ -19,7 +20,10 @@ import {
 } from "@/features/orders/services/order-api";
 import type { CheckoutFormValues } from "@/features/checkout/schemas/checkout-schema";
 import type { PaymentMethod } from "@/features/checkout/types/payment";
-import { getCheckoutData } from "@/features/checkout/utils/checkout-storage";
+import {
+  getCheckoutData,
+  saveCheckoutData,
+} from "@/features/checkout/utils/checkout-storage";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,6 +57,7 @@ const formatPrice = (price: number) =>
 
 export default function PaymentPageContent() {
   const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
 
   const { items, subtotal, cartCount, hasHydrated, clearCart } = useCart();
 
@@ -63,6 +68,19 @@ export default function PaymentPageContent() {
   );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session?.user) {
+      router.replace("/login");
+      return;
+    }
+
+    if (session.user.role !== "normal_user") {
+      router.replace("/");
+    }
+  }, [session, isPending, router]);
 
   const deliverySnapshot = useSyncExternalStore(
     subscribe,
@@ -114,22 +132,16 @@ export default function PaymentPageContent() {
 
       // Stripe payment
       if (paymentMethod === "stripe") {
-        const session = await createStripeCheckoutSession(orderData);
+        // Save delivery information before starting Stripe checkout.
+        saveCheckoutData(deliveryInfo);
 
-        if (!session?.checkoutUrl) {
+        const stripeSession = await createStripeCheckoutSession(orderData);
+
+        if (!stripeSession?.checkoutUrl) {
           throw new Error("Unable to start Stripe checkout.");
         }
 
-        // Save delivery information for the confirmation page.
-        sessionStorage.setItem(
-          "greenbasket-checkout-data",
-          JSON.stringify(deliveryInfo),
-        );
-
-        // Redirect to Stripe Checkout.
-        // Do not clear the cart here.
-        window.location.assign(session.checkoutUrl);
-
+        window.location.assign(stripeSession.checkoutUrl);
         return;
       }
 
@@ -166,6 +178,10 @@ export default function PaymentPageContent() {
       setIsSubmitting(false);
     }
   };
+
+  if (isPending || !session?.user || session.user.role !== "normal_user") {
+    return null;
+  }
 
   if (!hasHydrated) {
     return (
@@ -283,7 +299,6 @@ export default function PaymentPageContent() {
             </CardHeader>
 
             <CardContent className="space-y-4">
-              {/* Cash on Delivery */}
               <button
                 type="button"
                 onClick={() => {
@@ -310,8 +325,6 @@ export default function PaymentPageContent() {
                   <CheckCircle2 className="size-5 text-primary" />
                 )}
               </button>
-
-              {/* Online Payment */}
 
               {/* Stripe Payment */}
               <button
@@ -351,7 +364,6 @@ export default function PaymentPageContent() {
           )}
 
           {/* Place Order */}
-
           <Button
             className="w-full"
             onClick={handlePlaceOrder}
@@ -404,25 +416,21 @@ export default function PaymentPageContent() {
             <div className="border-t border-border pt-4">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Total Items</span>
-
                 <span>{cartCount}</span>
               </div>
 
               <div className="mt-3 flex justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal</span>
-
                 <span>{formatPrice(subtotal)}</span>
               </div>
 
               <div className="mt-3 flex justify-between text-sm">
                 <span className="text-muted-foreground">Delivery Fee</span>
-
                 <span>{formatPrice(deliveryFee)}</span>
               </div>
 
               <div className="mt-4 flex justify-between border-t border-border pt-4 font-bold">
                 <span>Total</span>
-
                 <span className="text-primary">{formatPrice(total)}</span>
               </div>
             </div>

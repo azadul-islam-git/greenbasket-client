@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import {
   ArrowLeft,
   Minus,
@@ -23,6 +25,18 @@ interface ProductDetailsProps {
 
 export default function ProductDetails({ productId }: ProductDetailsProps) {
   const { addItem } = useCart();
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session?.user) {
+      router.replace(
+        `/login?callbackURL=${encodeURIComponent(`/shop/${productId}`)}`,
+      );
+    }
+  }, [session, isPending, router, productId]);
 
   const [product, setProduct] = useState<PublicProduct | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,6 +78,10 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
       isMounted = false;
     };
   }, [productId]);
+
+  if (isPending || !session?.user) {
+    return null;
+  }
 
   if (isLoading) {
     return (

@@ -17,12 +17,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PRODUCT_CATEGORIES } from "@/features/products/constants/product-categories";
 
 const productSchema = z
   .object({
     name: z.string().trim().min(1, "Product name is required."),
     description: z.string().trim().min(1, "Product description is required."),
-    category: z.string().trim().min(1, "Product category is required."),
+    category: z
+      .string()
+      .trim()
+      .min(1, "Please select a product category.")
+      .refine(
+        (category) =>
+          PRODUCT_CATEGORIES.some((allowed) => allowed === category),
+        "Please select a valid product category.",
+      ),
     image: z.string().trim().url("Enter a valid image URL."),
     price: z.coerce.number().positive("Price must be greater than zero."),
     discountedPrice: z.string(),
@@ -148,11 +157,19 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
 
       <div className="space-y-2">
         <Label htmlFor="category">Category</Label>
-        <Input
+        <select
           id="category"
           {...register("category")}
-          placeholder="Fruits & Vegetables"
-        />
+          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">Select a category</option>
+
+          {PRODUCT_CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </select>
         {errors.category && (
           <p className="text-sm text-destructive">{errors.category.message}</p>
         )}

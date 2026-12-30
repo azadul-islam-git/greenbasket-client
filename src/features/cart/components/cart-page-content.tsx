@@ -7,17 +7,31 @@ import { ArrowLeft, Minus, Plus, ShoppingBasket, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import useCart from "@/features/cart/hooks/use-cart";
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import { validateCart } from "@/features/cart/utils/validate-cart";
 
 export default function CartPageContent() {
+  const { data: session, isPending } = authClient.useSession();
   const router = useRouter();
   const { items, cartCount, subtotal, updateQuantity, removeItem, clearCart } =
     useCart();
 
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session?.user) {
+      router.replace("/login");
+      return;
+    }
+
+    if (session.user.role !== "normal_user") {
+      router.replace("/");
+    }
+  }, [session, isPending, router]);
 
   const handleProceedToCheckout = () => {
     const errors = validateCart(items);
@@ -28,6 +42,10 @@ export default function CartPageContent() {
 
     router.push("/dashboard/customer/checkout");
   };
+
+  if (isPending || !session?.user || session.user.role !== "normal_user") {
+    return null;
+  }
 
   return (
     <section className="min-h-screen bg-background">

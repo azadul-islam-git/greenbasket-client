@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, MapPin, Package } from "lucide-react";
 
@@ -12,6 +18,10 @@ import useCart from "@/features/cart/hooks/use-cart";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  getCheckoutData,
+  clearCheckoutData,
+} from "@/features/checkout/utils/checkout-storage";
 
 interface ConfirmedOrderItem {
   productId: string;
@@ -67,6 +77,11 @@ export default function OrderConfirmation() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { clearCart } = useCart();
+  const clearCartRef = useRef(clearCart);
+
+  useEffect(() => {
+    clearCartRef.current = clearCart;
+  }, [clearCart]);
 
   const stripeSessionId = searchParams.get("session_id");
 
@@ -106,40 +121,31 @@ export default function OrderConfirmation() {
   useEffect(() => {
     if (!stripeSessionId) return;
 
-    const sessionId = stripeSessionId;
-
     let isActive = true;
 
     async function verifyPayment() {
       try {
-        const result = await verifyStripeCheckoutSession(sessionId);
+        const result = await verifyStripeCheckoutSession(stripeSessionId!);
 
         if (!result.paid || !Array.isArray(result.orders)) {
           throw new Error("Your payment has not been completed.");
         }
 
-        const deliverySnapshot = sessionStorage.getItem(
-          "greenbasket-checkout-data",
-        );
+        const deliveryInfo = getCheckoutData();
 
-        if (!deliverySnapshot) {
+        if (!deliveryInfo) {
           throw new Error("Delivery information could not be found.");
         }
 
-        const deliveryInfo = JSON.parse(deliverySnapshot) as CheckoutFormValues;
-
         if (isActive) {
-          // Clear the cart after successful Stripe payment verification.
-          clearCart();
+          clearCartRef.current();
 
           setStripeConfirmation({
             orders: result.orders,
             deliveryInfo,
           });
 
-          // Clear checkout data only after successful verification.
           sessionStorage.removeItem("greenbasket-pending-order");
-          sessionStorage.removeItem("greenbasket-checkout-data");
         }
       } catch (error) {
         if (isActive) {
@@ -161,7 +167,7 @@ export default function OrderConfirmation() {
     return () => {
       isActive = false;
     };
-  }, [clearCart, stripeSessionId]);
+  }, [stripeSessionId]);
 
   const confirmation = stripeSessionId ? stripeConfirmation : codConfirmation;
 
@@ -231,7 +237,6 @@ export default function OrderConfirmation() {
 
   return (
     <section className="container mx-auto max-w-4xl px-4 py-12">
-      {/* Success Message */}
       <div className="mb-10 text-center">
         <CheckCircle2 className="mx-auto size-16 text-primary" />
 
@@ -250,7 +255,6 @@ export default function OrderConfirmation() {
       </div>
 
       <div className="space-y-6">
-        {/* Order Details */}
         {orders.map((order, index) => (
           <Card key={order._id}>
             <CardHeader>
@@ -297,7 +301,6 @@ export default function OrderConfirmation() {
           </Card>
         ))}
 
-        {/* Overall Order Summary */}
         <Card>
           <CardHeader>
             <CardTitle>Order Summary</CardTitle>
@@ -321,7 +324,6 @@ export default function OrderConfirmation() {
           </CardContent>
         </Card>
 
-        {/* Delivery Information */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -332,11 +334,8 @@ export default function OrderConfirmation() {
 
           <CardContent className="space-y-3 text-sm">
             <p className="font-medium">{deliveryInfo.fullName}</p>
-
             <p className="text-muted-foreground">{deliveryInfo.phone}</p>
-
             <p className="text-muted-foreground">{deliveryInfo.email}</p>
-
             <p className="text-muted-foreground">{deliveryInfo.address}</p>
 
             <p className="text-muted-foreground">
@@ -355,7 +354,6 @@ export default function OrderConfirmation() {
           </CardContent>
         </Card>
 
-        {/* Payment Information */}
         <Card>
           <CardHeader>
             <CardTitle>Payment Information</CardTitle>
@@ -379,7 +377,6 @@ export default function OrderConfirmation() {
         </Card>
       </div>
 
-      {/* Actions */}
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <Button onClick={() => router.push("/shop")}>Continue Shopping</Button>
 
