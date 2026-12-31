@@ -17,9 +17,7 @@ const globalForMongo = globalThis as typeof globalThis & {
 
 const client = globalForMongo.mongoClient ?? new MongoClient(uri);
 
-if (process.env.NODE_ENV !== "production") {
-  globalForMongo.mongoClient = client;
-}
+globalForMongo.mongoClient = client;
 
 export const db = client.db(dbName);
 export { client };
