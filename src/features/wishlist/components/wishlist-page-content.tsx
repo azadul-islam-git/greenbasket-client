@@ -37,8 +37,11 @@ export default function WishlistPageContent() {
 
         <Button
           className="mt-7 rounded-full"
+          nativeButton={false}
           render={
-            <Link href={`/login?callbackURL=${encodeURIComponent("/wishlist")}`} />
+            <Link
+              href={`/login?callbackURL=${encodeURIComponent("/wishlist")}`}
+            />
           }
         >
           Sign in
@@ -73,6 +76,7 @@ export default function WishlistPageContent() {
 
         <Button
           className="mt-7 rounded-full"
+          nativeButton={false}
           render={<Link href="/shop" />}
         >
           Browse Products
@@ -104,6 +108,7 @@ export default function WishlistPageContent() {
           <Button
             variant="outline"
             className="rounded-full"
+            nativeButton={false}
             render={<Link href="/shop" />}
           >
             <ShoppingBasket className="mr-2 size-4" />
@@ -150,6 +155,7 @@ export default function WishlistPageContent() {
 
             <Button
               className="mt-6 rounded-full"
+              nativeButton={false}
               render={<Link href="/shop" />}
             >
               Explore Shop

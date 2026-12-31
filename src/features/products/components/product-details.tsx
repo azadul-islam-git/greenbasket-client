@@ -31,6 +31,7 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
   const { addItem } = useCart();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const isCustomer = session?.user?.role === "normal_user";
 
   useEffect(() => {
     if (isPending) return;
@@ -141,7 +142,7 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
   const totalPrice = sellingPrice * quantity;
 
   const handleAddToCart = () => {
-    if (!isAvailable) return;
+    if (!isAvailable || !isCustomer) return;
 
     addItem(
       {
@@ -263,70 +264,85 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
               )}
             </div>
 
-            <div className="mt-8">
-              <p className="mb-3 text-sm font-semibold text-foreground">
-                Quantity
-              </p>
+            {isCustomer ? (
+              <>
+                <div className="mt-8">
+                  <p className="mb-3 text-sm font-semibold text-foreground">
+                    Quantity
+                  </p>
 
-              <div className="flex items-center gap-4">
-                <div className="flex h-11 items-center overflow-hidden rounded-full border border-border">
-                  <button
-                    type="button"
-                    onClick={decreaseQuantity}
-                    disabled={!isAvailable || quantity <= 1}
-                    aria-label="Decrease quantity"
-                    className="flex size-11 items-center justify-center transition-colors hover:bg-secondary disabled:opacity-40"
-                  >
-                    <Minus className="size-4" />
-                  </button>
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-11 items-center overflow-hidden rounded-full border border-border">
+                      <button
+                        type="button"
+                        onClick={decreaseQuantity}
+                        disabled={!isAvailable || quantity <= 1}
+                        aria-label="Decrease quantity"
+                        className="flex size-11 items-center justify-center transition-colors hover:bg-secondary disabled:opacity-40"
+                      >
+                        <Minus className="size-4" />
+                      </button>
 
-                  <span className="w-10 text-center text-sm font-semibold">
-                    {quantity}
-                  </span>
+                      <span className="w-10 text-center text-sm font-semibold">
+                        {quantity}
+                      </span>
 
-                  <button
-                    type="button"
-                    onClick={increaseQuantity}
-                    disabled={!isAvailable || quantity >= product.stock}
-                    aria-label="Increase quantity"
-                    className="flex size-11 items-center justify-center transition-colors hover:bg-secondary disabled:opacity-40"
-                  >
-                    <Plus className="size-4" />
-                  </button>
+                      <button
+                        type="button"
+                        onClick={increaseQuantity}
+                        disabled={!isAvailable || quantity >= product.stock}
+                        aria-label="Increase quantity"
+                        className="flex size-11 items-center justify-center transition-colors hover:bg-secondary disabled:opacity-40"
+                      >
+                        <Plus className="size-4" />
+                      </button>
+                    </div>
+
+                    <span className="text-sm text-muted-foreground">
+                      {product.unit}
+                    </span>
+                  </div>
                 </div>
 
-                <span className="text-sm text-muted-foreground">
-                  {product.unit}
-                </span>
+                <div className="mt-8 border-t border-border pt-6">
+                  <div className="mb-5 flex items-center justify-between">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      Total Price
+                    </span>
+
+                    <span className="text-2xl font-bold text-foreground">
+                      ৳{totalPrice}
+                    </span>
+                  </div>
+
+                  <Button
+                    disabled={!isAvailable}
+                    onClick={handleAddToCart}
+                    className="h-12 w-full rounded-full text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    <ShoppingBasket className="mr-2 size-5" />
+                    {isAvailable ? "Add to Cart" : "Out of Stock"}
+                  </Button>
+
+                  <WishlistButton
+                    productId={product._id}
+                    variant="full"
+                    className="mt-3"
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="mt-8 rounded-2xl border border-border bg-secondary/40 p-5">
+                <p className="text-sm font-semibold text-foreground">
+                  Customer purchasing only
+                </p>
+
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Only customer accounts can add products to cart and place
+                  orders.
+                </p>
               </div>
-            </div>
-
-            <div className="mt-8 border-t border-border pt-6">
-              <div className="mb-5 flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">
-                  Total Price
-                </span>
-
-                <span className="text-2xl font-bold text-foreground">
-                  ৳{totalPrice}
-                </span>
-              </div>
-
-              <Button
-                disabled={!isAvailable}
-                onClick={handleAddToCart}
-                className="h-12 w-full rounded-full text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <ShoppingBasket className="mr-2 size-5" />
-                {isAvailable ? "Add to Cart" : "Out of Stock"}
-              </Button>
-
-              <WishlistButton
-                productId={product._id}
-                variant="full"
-                className="mt-3"
-              />
-            </div>
+            )}
           </div>
         </div>
 

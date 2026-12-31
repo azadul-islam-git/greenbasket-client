@@ -3,7 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, ChevronLeft, ChevronRight, MessageSquare } from "lucide-react";
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  MessageSquare,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,9 +64,7 @@ export default function ReviewsPageContent() {
       setPagination(data.pagination);
     } catch (error) {
       setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to retrieve reviews.",
+        error instanceof Error ? error.message : "Failed to retrieve reviews.",
       );
     } finally {
       setIsLoading(false);
@@ -168,6 +171,7 @@ export default function ReviewsPageContent() {
 
             <Button
               className="mt-6 rounded-full"
+              nativeButton={false}
               render={<Link href="/shop" />}
             >
               Explore Shop

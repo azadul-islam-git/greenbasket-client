@@ -1,7 +1,9 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, ShoppingBasket } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import useCart from "@/features/cart/hooks/use-cart";
 import WishlistButton from "@/features/wishlist/components/wishlist-button";
 
@@ -19,6 +21,13 @@ export default function ProductCard({
   variant = "featured",
 }: ProductCardProps) {
   const { addItem } = useCart();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { data: session, isPending } = authClient.useSession();
+
+  const isCustomer = session?.user?.role === "normal_user";
+  const isSignedInNonCustomer =
+    !isPending && Boolean(session?.user) && !isCustomer;
 
   const hasDiscount =
     product.discountedPrice !== undefined &&
@@ -31,7 +40,12 @@ export default function ProductCard({
   const isAvailable = product.stock > 0;
 
   const handleAddToCart = () => {
-    if (!isAvailable) return;
+    if (!isAvailable || isPending || isSignedInNonCustomer) return;
+
+    if (!session?.user) {
+      router.push(`/login?callbackURL=${encodeURIComponent(pathname)}`);
+      return;
+    }
 
     addItem({
       id: product._id,
@@ -132,9 +146,18 @@ export default function ProductCard({
               <ArrowUpRight className="ml-2 size-4" />
             </Link>
           </Button>
+        ) : isSignedInNonCustomer ? (
+          <Button
+            nativeButton={false}
+            render={<Link href={`/shop/${productId}`} />}
+            className="mt-4 h-10 w-full rounded-full font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+          >
+            View Details
+            <ArrowUpRight className="ml-2 size-4" />
+          </Button>
         ) : (
           <Button
-            disabled={!isAvailable}
+            disabled={!isAvailable || isPending}
             onClick={handleAddToCart}
             className="mt-4 h-10 w-full rounded-full font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
           >

@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { authClient } from "@/lib/auth-client";
 import { useWishlist } from "@/features/wishlist/context/wishlist-context";
 
 interface WishlistButtonProps {
@@ -18,9 +19,18 @@ export default function WishlistButton({
   className,
 }: WishlistButtonProps) {
   const { isWishlisted, toggleWishlist, pendingIds } = useWishlist();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
 
   const wishlisted = isWishlisted(productId);
   const isPending = pendingIds.has(productId);
+
+  if (
+    !isSessionPending &&
+    session?.user &&
+    session.user.role !== "normal_user"
+  ) {
+    return null;
+  }
 
   if (variant === "full") {
     return (

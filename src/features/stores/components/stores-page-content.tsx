@@ -48,9 +48,7 @@ export default function StoresPageContent() {
         if (!isMounted) return;
 
         setError(
-          error instanceof Error
-            ? error.message
-            : "Failed to retrieve stores.",
+          error instanceof Error ? error.message : "Failed to retrieve stores.",
         );
       } finally {
         if (isMounted) {
@@ -129,6 +127,7 @@ export default function StoresPageContent() {
 
             <Button
               className="mt-6 rounded-full"
+              nativeButton={false}
               render={<Link href="/shop" />}
             >
               Browse Products
@@ -144,7 +143,7 @@ export default function StoresPageContent() {
                   key={store._id}
                   className="overflow-hidden rounded-3xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
                 >
-                  <div className="relative aspect-[16/9] bg-secondary">
+                  <div className="relative aspect-video bg-secondary">
                     {store.image ? (
                       <Image
                         src={store.image}
@@ -154,7 +153,7 @@ export default function StoresPageContent() {
                         className="object-cover"
                       />
                     ) : (
-                      <div className="flex size-full items-center justify-center bg-gradient-to-br from-[#E9FBD0] to-[#CFF5DF] text-[#064A32]">
+                      <div className="flex size-full items-center justify-center bg-linear-to-br from-[#E9FBD0] to-[#CFF5DF] text-[#064A32]">
                         <Store className="size-12" />
                       </div>
                     )}
@@ -172,7 +171,8 @@ export default function StoresPageContent() {
                     </h2>
 
                     <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">
-                      {store.description || "Fresh groceries from a local store."}
+                      {store.description ||
+                        "Fresh groceries from a local store."}
                     </p>
 
                     <div className="space-y-2 pt-1 text-sm text-muted-foreground">
@@ -193,6 +193,7 @@ export default function StoresPageContent() {
 
                     <Button
                       className="mt-2 w-full rounded-full"
+                      nativeButton={false}
                       render={
                         <Link
                           href={`/shop?storeId=${encodeURIComponent(store._id)}&storeName=${encodeURIComponent(store.name)}`}
@@ -220,7 +221,7 @@ function StoresSkeleton() {
           key={index}
           className="overflow-hidden rounded-3xl border border-border bg-card"
         >
-          <Skeleton className="aspect-[16/9] w-full rounded-none" />
+          <Skeleton className="aspect-video w-full rounded-none" />
 
           <div className="space-y-3 p-5">
             <Skeleton className="h-6 w-2/3" />

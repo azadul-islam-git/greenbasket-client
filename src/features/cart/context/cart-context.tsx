@@ -8,6 +8,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { authClient } from "@/lib/auth-client";
 import type { CartItem } from "@/features/cart/types/cart";
 
 const CART_STORAGE_KEY = "greenbasket-cart";
@@ -87,6 +88,10 @@ function readCart(): CartItem[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { data: session, isPending } = authClient.useSession();
+  const userRole = session?.user?.role;
+  const canModifyCart = !isPending && userRole === "normal_user";
+
   const cartSnapshot = useSyncExternalStore(
     subscribe,
     getCartSnapshot,
@@ -112,6 +117,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cartSnapshot]);
 
   const addItem = (product: Omit<CartItem, "quantity">, quantity = 1) => {
+    if (!canModifyCart) {
+      if (!isPending) {
+        toast.error(
+          userRole
+            ? "Only customer accounts can add products to cart."
+            : "Please sign in as a customer to add products to your cart.",
+        );
+      }
+      return;
+    }
+
     if (product.stock <= 0) {
       toast.error(`${product.name} is currently out of stock.`);
       return;
@@ -153,6 +169,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const updateQuantity = (id: string | number, quantity: number) => {
+    if (!canModifyCart) return;
+
     const updatedItems = readCart().map((item) =>
       item.id === id
         ? {
@@ -166,6 +184,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const removeItem = (id: string | number) => {
+    if (!canModifyCart) return;
+
     const updatedItems = readCart().filter((item) => item.id !== id);
     saveCart(updatedItems);
   };

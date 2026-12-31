@@ -289,7 +289,12 @@ export default function CustomerOverviewPageContent() {
             </p>
           </div>
 
-          <Button variant="outline" size="sm" render={<Link href="/dashboard/customer/orders" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={<Link href="/dashboard/customer/orders" />}
+          >
             View All
             <ArrowRight className="ml-2 size-4" />
           </Button>
@@ -308,7 +313,11 @@ export default function CustomerOverviewPageContent() {
                 Your recent orders will appear here after you place an order.
               </p>
 
-              <Button className="mt-4" render={<Link href="/shop" />}>
+              <Button
+                className="mt-4"
+                nativeButton={false}
+                render={<Link href="/shop" />}
+              >
                 Explore Products
               </Button>
             </div>

@@ -69,7 +69,7 @@ const steps = [
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-background">
-      <section className="bg-gradient-to-br from-[#E9FBD0] via-background to-[#CFF5DF]">
+      <section className="bg-linear-to-br from-[#E9FBD0] via-background to-[#CFF5DF]">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="max-w-3xl">
             <p className="text-sm font-semibold uppercase tracking-wider text-primary">
@@ -89,6 +89,7 @@ export default function AboutPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Button
                 className="h-11 rounded-full px-6"
+                nativeButton={false}
                 render={<Link href="/shop" />}
               >
                 Start Shopping
@@ -97,6 +98,7 @@ export default function AboutPage() {
               <Button
                 variant="outline"
                 className="h-11 rounded-full px-6"
+                nativeButton={false}
                 render={<Link href="/stores" />}
               >
                 Browse Stores
