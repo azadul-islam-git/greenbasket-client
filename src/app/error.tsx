@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error(error);
@@ -34,12 +34,16 @@ export default function GlobalError({
         </p>
 
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <Button onClick={reset}>
+          <Button onClick={retry}>
             <RotateCcw className="mr-2 size-4" />
             Try Again
           </Button>
 
-          <Button variant="outline" render={<Link href="/" />}>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/" />}
+          >
             Back to Home
           </Button>
         </div>

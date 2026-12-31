@@ -25,12 +25,16 @@ export default function NotFound() {
         </p>
 
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <Button render={<Link href="/" />}>
+          <Button nativeButton={false} render={<Link href="/" />}>
             <ArrowLeft className="mr-2 size-4" />
             Back to Home
           </Button>
 
-          <Button variant="outline" render={<Link href="/shop" />}>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/shop" />}
+          >
             Browse Shop
           </Button>
         </div>
