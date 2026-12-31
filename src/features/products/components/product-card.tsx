@@ -139,12 +139,12 @@ export default function ProductCard({
         {isShopCard ? (
           <Button
             disabled={!isAvailable}
+            nativeButton={false}
+            render={<Link href={`/shop/${productId}`} />}
             className="mt-4 h-10 w-full rounded-full font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
           >
-            <Link href={`/shop/${productId}`}>
-              View Details
-              <ArrowUpRight className="ml-2 size-4" />
-            </Link>
+            View Details
+            <ArrowUpRight className="ml-2 size-4" />
           </Button>
         ) : isSignedInNonCustomer ? (
           <Button

@@ -123,8 +123,12 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
             {error || "The product you're looking for doesn't exist."}
           </p>
 
-          <Button className="mt-6 rounded-full">
-            <Link href="/shop">Back to Shop</Link>
+          <Button
+            className="mt-6 rounded-full"
+            nativeButton={false}
+            render={<Link href="/shop" />}
+          >
+            Back to Shop
           </Button>
         </div>
       </section>
@@ -215,10 +219,7 @@ export default function ProductDetails({ productId }: ProductDetailsProps) {
 
             {(product.reviewCount || 0) > 0 && (
               <div className="mt-3 flex items-center gap-2">
-                <StarRating
-                  rating={product.averageRating || 0}
-                  size="md"
-                />
+                <StarRating rating={product.averageRating || 0} size="md" />
                 <span className="text-sm text-muted-foreground">
                   {product.averageRating?.toFixed(1)} ({product.reviewCount}{" "}
                   {product.reviewCount === 1 ? "review" : "reviews"})

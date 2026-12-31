@@ -80,8 +80,12 @@ export default function CartPageContent() {
               Looks like you haven&apos;t added any groceries yet.
             </p>
 
-            <Button className="mt-6 rounded-full px-6">
-              <Link href="/shop">Start Shopping</Link>
+            <Button
+              className="mt-6 rounded-full px-6"
+              nativeButton={false}
+              render={<Link href="/shop" />}
+            >
+              Start Shopping
             </Button>
           </div>
         ) : (

@@ -437,15 +437,17 @@ export default function Navbar() {
 
                       <Button
                         variant="outline"
+                        nativeButton={false}
+                        render={
+                          <Link
+                            href={dashboardLink}
+                            onClick={() => setMobileMenuOpen(false)}
+                          />
+                        }
                         className="w-full justify-start rounded-full"
                       >
-                        <Link
-                          href={dashboardLink}
-                          onClick={() => setMobileMenuOpen(false)}
-                        >
-                          <LayoutDashboard className="mr-2 size-4" />
-                          Dashboard
-                        </Link>
+                        <LayoutDashboard className="mr-2 size-4" />
+                        Dashboard
                       </Button>
 
                       <Button

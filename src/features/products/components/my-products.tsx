@@ -168,11 +168,12 @@ export default function MyProducts() {
           {products.length === 1 ? "product" : "products"}
         </p>
 
-        <Button>
-          <Link href="/dashboard/manager/add-product">
-            <Plus className="mr-2 h-4 w-4" />
-            Add Product
-          </Link>
+        <Button
+          nativeButton={false}
+          render={<Link href="/dashboard/manager/add-product" />}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Add Product
         </Button>
       </div>
 
@@ -184,11 +185,13 @@ export default function MyProducts() {
           <p className="mt-2 text-sm text-muted-foreground">
             You haven&apos;t added any products to your store.
           </p>
-          <Button className="mt-6">
-            <Link href="/dashboard/manager/add-product">
-              <Plus className="mr-2 h-4 w-4" />
-              Add Your First Product
-            </Link>
+          <Button
+            className="mt-6"
+            nativeButton={false}
+            render={<Link href="/dashboard/manager/add-product" />}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Add Your First Product
           </Button>
         </div>
       ) : (

@@ -221,8 +221,8 @@ export default function MyOrdersPageContent() {
               </p>
             </div>
 
-            <Button>
-              <Link href="/shop">Explore Products</Link>
+            <Button nativeButton={false} render={<Link href="/shop" />}>
+              Explore Products
             </Button>
           </CardContent>
         </Card>
@@ -361,47 +361,47 @@ export default function MyOrdersPageContent() {
                   {order.orderStatus === "pending" &&
                     order.paymentMethod === "cod" &&
                     order.paymentStatus === "unpaid" && (
-                    <div className="flex justify-end border-t pt-4">
-                      <AlertDialog>
-                        <AlertDialogTrigger
-                          render={
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              disabled={isCancelling}
-                            >
-                              <XCircle className="mr-2 size-4" />
-                              Cancel Order
-                            </Button>
-                          }
-                        />
+                      <div className="flex justify-end border-t pt-4">
+                        <AlertDialog>
+                          <AlertDialogTrigger
+                            render={
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                disabled={isCancelling}
+                              >
+                                <XCircle className="mr-2 size-4" />
+                                Cancel Order
+                              </Button>
+                            }
+                          />
 
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>
-                              Cancel this order?
-                            </AlertDialogTitle>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>
+                                Cancel this order?
+                              </AlertDialogTitle>
 
-                            <AlertDialogDescription>
-                              Are you sure you want to cancel this order? This
-                              action cannot be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
+                              <AlertDialogDescription>
+                                Are you sure you want to cancel this order? This
+                                action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
 
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Keep Order</AlertDialogCancel>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Keep Order</AlertDialogCancel>
 
-                            <AlertDialogAction
-                              onClick={() => handleCancelOrder(order._id)}
-                              className="bg-destructive text-white hover:bg-destructive/90"
-                            >
-                              Yes, Cancel Order
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  )}
+                              <AlertDialogAction
+                                onClick={() => handleCancelOrder(order._id)}
+                                className="bg-destructive text-white hover:bg-destructive/90"
+                              >
+                                Yes, Cancel Order
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    )}
                 </CardContent>
               </Card>
             );

@@ -87,8 +87,12 @@ export default function CheckoutPageContent() {
           Add some products before proceeding to checkout.
         </p>
 
-        <Button className="mt-6">
-          <Link href="/shop">Continue Shopping</Link>
+        <Button
+          className="mt-6"
+          nativeButton={false}
+          render={<Link href="/shop" />}
+        >
+          Continue Shopping
         </Button>
       </section>
     );
