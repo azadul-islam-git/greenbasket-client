@@ -12,6 +12,19 @@ export interface AdminDashboardStats {
   pendingOrders: number;
   deliveredOrders: number;
   totalRevenue: number;
+  ordersByStatus: Array<{ status: string; count: number }>;
+  revenueTrend: Array<{ date: string; orders: number; revenue: number }>;
+  topSellingProducts: Array<{
+    name: string;
+    quantity: number;
+    revenue: number;
+  }>;
+  topStores: Array<{ storeName: string; orders: number; revenue: number }>;
+  paymentBreakdown: Array<{
+    method: string;
+    orders: number;
+    revenue: number;
+  }>;
 }
 
 export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
@@ -43,6 +56,8 @@ export interface StoreManager {
   image: string;
   isActive: boolean;
   createdAt: string;
+  storeId?: string | null;
+  storeName?: string | null;
 }
 
 export async function getAllStoreManagers(): Promise<StoreManager[]> {

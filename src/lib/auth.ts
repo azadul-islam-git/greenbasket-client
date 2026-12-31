@@ -5,6 +5,9 @@ import { createAuthMiddleware, APIError } from "better-auth/api";
 
 import { client, db } from "@/lib/db";
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
 export const auth = betterAuth({
   appName: "GreenBasket",
 
@@ -16,6 +19,16 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 6,
   },
+  ...(googleClientId && googleClientSecret
+    ? {
+        socialProviders: {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        },
+      }
+    : {}),
 
   user: {
     additionalFields: {

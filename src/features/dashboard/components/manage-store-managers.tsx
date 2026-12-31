@@ -289,6 +289,7 @@ export default function ManageStoreManagers() {
                 <tr>
                   <th className="px-5 py-4 font-semibold">Manager</th>
                   <th className="px-5 py-4 font-semibold">Email</th>
+                  <th className="px-5 py-4 font-semibold">Assigned Store</th>
                   <th className="px-5 py-4 font-semibold">Status</th>
                   <th className="px-5 py-4 font-semibold">Joined</th>
                   <th className="px-5 py-4 font-semibold">Actions</th>
@@ -322,6 +323,18 @@ export default function ManageStoreManagers() {
 
                     <td className="px-5 py-4 text-muted-foreground">
                       {manager.email}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      {manager.storeName ? (
+                        <span className="font-medium text-foreground">
+                          {manager.storeName}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Not assigned
+                        </span>
+                      )}
                     </td>
 
                     <td className="px-5 py-4">

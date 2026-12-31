@@ -7,8 +7,10 @@ GreenBasket is a full-stack grocery marketplace storefront and management dashbo
 
 ## Key Features
 
-- Email/password authentication with BetterAuth, JWT tokens, and role-based access (`normal_user`, `store_manager`, `admin`)
-- Public storefront with product browsing, category/search/offer filters, sorting, pagination, and URL-synced shop filters
+- Email/password authentication with BetterAuth, JWT tokens, and role-based access (`normal_user`, `store_manager`, `admin`); optional Google OAuth sign-in
+- Public storefront with product browsing, category/search/offer/price/availability/store filters, sorting, pagination, and URL-synced shop filters
+- Public `/stores` directory backed by the API, and an `/about` page
+- Dashboard analytics charts (revenue/spending trends, order status donuts, inventory breakdown, top products/stores) powered by aggregated API statistics
 - Cart persisted in `localStorage`
 - Checkout with delivery details and **Cash on Delivery** or **Stripe** online payment
 - Customer dashboard: order history, cancellation rules, profile management
@@ -50,6 +52,16 @@ Create `.env.local` in the project root (see `.env.example`):
 | `MONGODB_URI` | Yes | MongoDB connection string shared with the server |
 | `DB_NAME` | Yes | MongoDB database name, e.g. `greenbasket` |
 | `NEXT_PUBLIC_API_URL` | Yes | API **origin only**, no `/api` suffix, e.g. `http://localhost:5000` |
+| `GOOGLE_CLIENT_ID` | No | Google OAuth client ID; Google sign-in is disabled when either Google variable is empty |
+| `GOOGLE_CLIENT_SECRET` | No | Google OAuth client secret |
+
+### Google OAuth Setup
+
+1. Create OAuth 2.0 credentials in Google Cloud Console.
+2. Add the authorized redirect URI `http://localhost:3000/api/auth/callback/google` for local development (use `<BETTER_AUTH_URL>/api/auth/callback/google` in production).
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.local` and restart the dev server.
+
+Social sign-in creates a `normal_user` account by default. The Google helper buttons are always visible, but the provider only works once both variables are configured.
 
 ## Getting Started
 
@@ -90,7 +102,7 @@ npm run dev
 | --- | --- | --- |
 | `normal_user` | `/dashboard/customer` | Cart, checkout, payments, orders, profile |
 | `store_manager` | `/dashboard/manager` | Assigned store products, product image upload, order status updates |
-| `admin` | `/dashboard/admin` | Stats, create/activate store managers, assign stores, transactions |
+| `admin` | `/dashboard/admin` | Stats/charts, create/activate store managers, assign stores, transactions |
 
 New users can register as a customer or store manager. Admin accounts must be created directly in the database with `role: "admin"`. Admins can create store manager accounts from the admin dashboard.
 
@@ -107,7 +119,8 @@ src/
     auth/                  # Login/register forms and schemas
     cart/                  # Cart provider, hook, storage, validation
     checkout/              # Delivery form, payment, order confirmation
-    dashboard/             # Admin/manager/customer dashboard views and services
+    dashboard/             # Admin/manager/customer dashboard views, charts, analytics utils, services
+    stores/                # Public stores directory
     home/                  # Home page sections
     orders/                # Order types, APIs, customer/manager order UI
     products/              # Product APIs, cards, shop, product form

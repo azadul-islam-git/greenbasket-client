@@ -2,6 +2,7 @@ import { authClient } from "@/lib/auth-client";
 
 import type {
   CreateOrderData,
+  CustomerOrderStats,
   Order,
   OrderStatus,
 } from "@/features/orders/types/order";
@@ -142,6 +143,29 @@ export async function getMyOrders(): Promise<Order[]> {
   }
 
   return result.data;
+}
+
+// Retrieve aggregated order statistics for the logged-in customer.
+export async function getMyOrderStats(): Promise<CustomerOrderStats> {
+  const { data, error } = await authClient.token();
+
+  if (error || !data?.token) {
+    throw new Error("Unable to retrieve authentication token.");
+  }
+
+  const response = await fetch(`${API_URL}/api/orders/my-stats`, {
+    headers: {
+      Authorization: `Bearer ${data.token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to retrieve order statistics.");
+  }
+
+  return result.statistics;
 }
 
 // Retrieve orders belonging to the manager's assigned store.

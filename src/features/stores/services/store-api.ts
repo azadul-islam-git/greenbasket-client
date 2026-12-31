@@ -8,6 +8,22 @@ export interface AvailableStoreManager {
   email: string;
 }
 
+export interface PublicStore {
+  _id: string;
+  name: string;
+  description: string;
+  phone?: string;
+  address?: {
+    street?: string;
+    city?: string;
+    postalCode?: string;
+  };
+  image?: string;
+  status: string;
+  productCount: number;
+  createdAt: string;
+}
+
 export interface CreateStoreData {
   name: string;
   description: string;
@@ -29,6 +45,18 @@ async function getAuthToken() {
   }
 
   return data.token;
+}
+
+export async function getPublicStores(): Promise<PublicStore[]> {
+  const response = await fetch(`${API_URL}/api/stores`);
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to retrieve stores.");
+  }
+
+  return result.data;
 }
 
 export async function getAvailableStoreManagers(): Promise<

@@ -13,80 +13,137 @@ import {
   Clock,
   CheckCircle2,
   Banknote,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
-import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import {
+  ChartPanel,
+  DonutChart,
+  HorizontalBarChart,
+  TrendChart,
+} from "@/features/dashboard/components/analytics-charts";
+import {
+  buildLastSevenDaysSeries,
+  buildStatusSegmentsFromCounts,
+  formatCurrency,
+  type DonutSegment,
+} from "@/features/dashboard/utils/analytics";
+import {
+  getManagerDashboardStats,
+  type ManagerDashboardStats,
+} from "@/features/dashboard/services/manager-api";
 import { getMyProducts } from "@/features/products/services/product-api";
 import type { ManagerProduct } from "@/features/products/types/product";
-import { getManagerOrders } from "@/features/orders/services/order-api";
-import type { Order } from "@/features/orders/types/order";
 
 const LOW_STOCK_THRESHOLD = 5;
 
 export default function ManagerOverviewPage() {
-  const [products, setProducts] = useState<ManagerProduct[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [productData, setProductData] = useState<ManagerProduct[]>([]);
+  const [stats, setStats] = useState<ManagerDashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    const loadDashboardData = async () => {
+    let isMounted = true;
+
+    async function loadDashboardData() {
       try {
-        const [productData, orderData] = await Promise.all([
+        const [productList, statistics] = await Promise.all([
           getMyProducts(),
-          getManagerOrders(),
+          getManagerDashboardStats(),
         ]);
 
-        setProducts(productData);
-        setOrders(orderData);
+        if (!isMounted) return;
+
+        setProductData(productList);
+        setStats(statistics);
+        setError("");
       } catch (error) {
-        const message =
+        if (!isMounted) return;
+
+        setError(
           error instanceof Error
             ? error.message
-            : "Failed to load dashboard information.";
-
-        toast.error(message);
+            : "Failed to load dashboard information.",
+        );
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
-    };
+    }
 
     loadDashboardData();
-  }, []);
 
-  const totalProducts = products.length;
+    return () => {
+      isMounted = false;
+    };
+  }, [reloadKey]);
 
-  const availableProducts = products.filter(
-    (product) => product.stock > 0,
-  ).length;
+  const handleRetry = () => {
+    setIsLoading(true);
+    setError("");
+    setReloadKey((current) => current + 1);
+  };
 
-  const lowStockProducts = products.filter(
-    (product) => product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD,
-  ).length;
-
-  const outOfStockProducts = products.filter(
-    (product) => product.stock === 0,
-  ).length;
-
-  const totalOrders = orders.length;
-
-  const pendingOrders = orders.filter(
-    (order) => order.orderStatus === "pending",
-  ).length;
-
-  const completedOrders = orders.filter(
-    (order) => order.orderStatus === "delivered",
-  ).length;
-
-  const totalSales = orders
-    .filter((order) => order.orderStatus === "delivered")
-    .reduce((total, order) => total + order.total, 0);
-
-  const recentProducts = [...products]
+  const recentProducts = [...productData]
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     )
     .slice(0, 5);
+
+  const totalProducts = stats?.totalProducts ?? 0;
+  const availableProducts = stats?.availableProducts ?? 0;
+  const lowStockProducts = stats?.lowStockProducts ?? 0;
+  const outOfStockProducts = stats?.outOfStockProducts ?? 0;
+  const totalOrders = stats?.totalOrders ?? 0;
+  const pendingOrders = stats?.pendingOrders ?? 0;
+  const completedOrders = stats?.completedOrders ?? 0;
+  const totalSales = stats?.totalSales ?? 0;
+
+  const salesTrend = buildLastSevenDaysSeries(
+    (stats?.salesTrend ?? []).map((item) => ({
+      date: item.date,
+      value: item.revenue,
+    })),
+  );
+
+  const orderStatusSegments: DonutSegment[] = buildStatusSegmentsFromCounts(
+    stats?.ordersByStatus ?? [],
+  );
+
+  const inventorySegments: DonutSegment[] = [
+    {
+      label: "In Stock",
+      value: Math.max(
+        totalProducts - lowStockProducts - outOfStockProducts,
+        0,
+      ),
+      color: "#10B981",
+    },
+    {
+      label: "Low Stock",
+      value: lowStockProducts,
+      color: "#F59E0B",
+    },
+    {
+      label: "Out of Stock",
+      value: outOfStockProducts,
+      color: "#EF4444",
+    },
+  ].filter((segment) => segment.value > 0);
+
+  const topSellingProducts = (stats?.topSellingProducts ?? []).map(
+    (product) => ({
+      label: product.name,
+      value: product.quantity,
+      secondary: formatCurrency(product.revenue),
+    }),
+  );
 
   const statistics = [
     {
@@ -140,7 +197,7 @@ export default function ManagerOverviewPage() {
     },
     {
       title: "Total Sales",
-      value: `৳${totalSales.toLocaleString("en-BD")}`,
+      value: formatCurrency(totalSales),
       description: "Sales from delivered orders",
       icon: Banknote,
       iconStyle: "bg-primary/10 text-primary",
@@ -168,6 +225,31 @@ export default function ManagerOverviewPage() {
     };
   };
 
+  if (error) {
+    return (
+      <div className="flex min-h-100 items-center justify-center">
+        <div className="flex max-w-md flex-col items-center rounded-3xl border border-destructive/30 bg-destructive/5 px-6 py-12 text-center">
+          <AlertCircle className="size-10 text-destructive" />
+
+          <h2 className="mt-4 text-lg font-semibold text-foreground">
+            Unable to load dashboard information
+          </h2>
+
+          <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+
+          <Button
+            type="button"
+            onClick={handleRetry}
+            className="mt-6 rounded-full"
+          >
+            <RefreshCw className="mr-2 size-4" />
+            Try Again
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       {/* Page heading */}
@@ -177,7 +259,8 @@ export default function ManagerOverviewPage() {
         </h2>
 
         <p className="mt-2 text-sm text-muted-foreground">
-          Monitor your store performance, products, and inventory.
+          Monitor {stats?.storeName ? `${stats.storeName}'s` : "your store's"}{" "}
+          performance, products, and inventory.
         </p>
       </div>
 
@@ -232,6 +315,84 @@ export default function ManagerOverviewPage() {
                 );
               })}
         </div>
+      </section>
+
+      {/* Store analytics */}
+      <section className="space-y-4">
+        <div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Store Analytics
+          </h3>
+
+          <p className="text-sm text-muted-foreground">
+            Sales, orders, and inventory trends for your store.
+          </p>
+        </div>
+
+        {isLoading ? (
+          <div className="grid gap-5 lg:grid-cols-3">
+            <div className="h-72 animate-pulse rounded-2xl border border-border bg-background lg:col-span-2" />
+            <div className="h-72 animate-pulse rounded-2xl border border-border bg-background" />
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-5 lg:grid-cols-3">
+              <ChartPanel
+                title="Paid Revenue Trend"
+                description="Paid sales over the last 7 days"
+                className="lg:col-span-2"
+              >
+                <TrendChart
+                  data={salesTrend}
+                  emptyMessage="No paid sales recorded in the last 7 days."
+                />
+              </ChartPanel>
+
+              <ChartPanel
+                title="Order Status"
+                description="Orders by current status"
+              >
+                <DonutChart
+                  segments={orderStatusSegments}
+                  centerLabel="Orders"
+                  formatValue={(value) =>
+                    `${value} ${value === 1 ? "order" : "orders"}`
+                  }
+                  emptyMessage="No orders yet."
+                />
+              </ChartPanel>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+              <ChartPanel
+                title="Inventory Status"
+                description="Current stock health for your products"
+              >
+                <DonutChart
+                  segments={inventorySegments}
+                  centerLabel="Products"
+                  formatValue={(value) =>
+                    `${value} ${value === 1 ? "product" : "products"}`
+                  }
+                  emptyMessage="No products yet."
+                />
+              </ChartPanel>
+
+              <ChartPanel
+                title="Top Selling Products"
+                description="By units sold across non-cancelled orders"
+              >
+                <HorizontalBarChart
+                  data={topSellingProducts}
+                  formatValue={(value) =>
+                    `${value} ${value === 1 ? "unit" : "units"}`
+                  }
+                  emptyMessage="No product sales yet."
+                />
+              </ChartPanel>
+            </div>
+          </>
+        )}
       </section>
 
       {/* Recent products */}
@@ -314,7 +475,7 @@ export default function ManagerOverviewPage() {
                         </p>
 
                         <p className="mt-1 text-sm font-medium text-foreground">
-                          ৳{product.discountedPrice ?? product.price}{" "}
+                          {formatCurrency(product.discountedPrice ?? product.price)}{" "}
                           <span className="font-normal text-muted-foreground">
                             / {product.unit}
                           </span>

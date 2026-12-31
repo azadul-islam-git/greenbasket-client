@@ -33,6 +33,30 @@ export interface OrderItem {
   total: number;
 }
 
+export interface CustomerOrderStats {
+  totalOrders: number;
+  pendingOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  totalSpent: number;
+  ordersByStatus: Array<{ status: string; count: number }>;
+  spendingTrend: Array<{ date: string; orders: number; revenue: number }>;
+  topStores: Array<{
+    storeName: string;
+    orders: number;
+    revenue: number;
+  }>;
+  recentOrders: Array<{
+    _id: string;
+    storeName: string;
+    total: number;
+    orderStatus: OrderStatus;
+    paymentStatus: PaymentStatus;
+    paymentMethod: PaymentMethod;
+    createdAt: string;
+  }>;
+}
+
 export interface Order {
   _id: string;
   customerId: string;

@@ -31,6 +31,10 @@ interface GetPublicProductsParams {
   search?: string;
   category?: string;
   offers?: boolean;
+  minPrice?: number;
+  maxPrice?: number;
+  inStock?: boolean;
+  storeId?: string;
   sort?: ProductSortOption;
 }
 
@@ -44,12 +48,37 @@ interface PublicProductsResponse {
   };
 }
 
+export interface ProductFilterMeta {
+  categories: string[];
+  priceRange: {
+    min: number;
+    max: number;
+  };
+  productCount: number;
+}
+
+export async function getProductFilterMeta(): Promise<ProductFilterMeta> {
+  const response = await fetch(`${API_URL}/api/products/meta`);
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to retrieve filter options.");
+  }
+
+  return result.data;
+}
+
 export async function getPublicProducts({
   page = 1,
   limit = 8,
   search = "",
   category = "",
   offers = false,
+  minPrice,
+  maxPrice,
+  inStock = false,
+  storeId = "",
   sort = "newest",
 }: GetPublicProductsParams = {}): Promise<PublicProductsResponse> {
   const params = new URLSearchParams({
@@ -62,6 +91,22 @@ export async function getPublicProducts({
 
   if (offers) {
     params.set("offers", "true");
+  }
+
+  if (minPrice !== undefined && Number.isFinite(minPrice)) {
+    params.set("minPrice", String(minPrice));
+  }
+
+  if (maxPrice !== undefined && Number.isFinite(maxPrice)) {
+    params.set("maxPrice", String(maxPrice));
+  }
+
+  if (inStock) {
+    params.set("inStock", "true");
+  }
+
+  if (storeId) {
+    params.set("storeId", storeId);
   }
 
   const response = await fetch(`${API_URL}/api/products?${params.toString()}`);

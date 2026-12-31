@@ -1,22 +1,38 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Heart,
   Package,
   ShoppingBag,
   XCircle,
 } from "lucide-react";
 
-import { getMyOrders } from "@/features/orders/services/order-api";
-import type { Order, OrderStatus } from "@/features/orders/types/order";
+import { getMyOrderStats } from "@/features/orders/services/order-api";
+import type {
+  CustomerOrderStats,
+  OrderStatus,
+} from "@/features/orders/types/order";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ChartPanel,
+  DonutChart,
+  HorizontalBarChart,
+  TrendChart,
+} from "@/features/dashboard/components/analytics-charts";
+import {
+  buildLastSevenDaysSeries,
+  buildStatusSegmentsFromCounts,
+  formatCurrency,
+} from "@/features/dashboard/utils/analytics";
+import { useWishlist } from "@/features/wishlist/context/wishlist-context";
 
 const statusStyles: Record<OrderStatus, string> = {
   pending: "bg-amber-100 text-amber-800 border-amber-200",
@@ -36,40 +52,22 @@ function formatDate(date: string) {
   });
 }
 
-function formatCurrency(amount: number) {
-  return `৳${amount.toLocaleString("en-BD")}`;
-}
-
 export default function CustomerOverviewPageContent() {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const { wishlistCount } = useWishlist();
+  const [stats, setStats] = useState<CustomerOrderStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const fetchOrders = useCallback(async () => {
-    try {
-      setError("");
-      const data = await getMyOrders();
-      setOrders(data);
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to retrieve your orders.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
 
-    async function loadOrders() {
+    async function loadStats() {
       try {
-        const data = await getMyOrders();
+        const data = await getMyOrderStats();
 
         if (isMounted) {
-          setOrders(data);
+          setStats(data);
           setError("");
         }
       } catch (error) {
@@ -87,23 +85,23 @@ export default function CustomerOverviewPageContent() {
       }
     }
 
-    loadOrders();
+    loadStats();
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadKey]);
 
-  const totalOrders = orders.length;
-  const pendingOrders = orders.filter(
-    (order) => order.orderStatus === "pending",
-  ).length;
-  const completedOrders = orders.filter(
-    (order) => order.orderStatus === "delivered",
-  ).length;
-  const cancelledOrders = orders.filter(
-    (order) => order.orderStatus === "cancelled",
-  ).length;
+  const handleRetry = () => {
+    setIsLoading(true);
+    setError("");
+    setReloadKey((current) => current + 1);
+  };
+
+  const totalOrders = stats?.totalOrders ?? 0;
+  const pendingOrders = stats?.pendingOrders ?? 0;
+  const completedOrders = stats?.completedOrders ?? 0;
+  const cancelledOrders = stats?.cancelledOrders ?? 0;
 
   const statistics = [
     {
@@ -134,9 +132,33 @@ export default function CustomerOverviewPageContent() {
       icon: XCircle,
       iconStyle: "bg-red-100 text-red-700",
     },
+    {
+      title: "Wishlist Saved",
+      value: wishlistCount,
+      description: "Products saved for later",
+      icon: Heart,
+      iconStyle: "bg-rose-100 text-rose-600",
+    },
   ];
 
-  const recentOrders = orders.slice(0, 5);
+  const recentOrders = stats?.recentOrders ?? [];
+
+  const orderStatusSegments = buildStatusSegmentsFromCounts(
+    stats?.ordersByStatus ?? [],
+  );
+
+  const spendingTrend = buildLastSevenDaysSeries(
+    (stats?.spendingTrend ?? []).map((item) => ({
+      date: item.date,
+      value: item.revenue,
+    })),
+  );
+
+  const topStores = (stats?.topStores ?? []).map((store) => ({
+    label: store.storeName,
+    value: store.revenue,
+    secondary: `${store.orders} ${store.orders === 1 ? "order" : "orders"}`,
+  }));
 
   if (isLoading) {
     return (
@@ -146,8 +168,8 @@ export default function CustomerOverviewPageContent() {
           <div className="h-4 w-72 animate-pulse rounded-md bg-muted" />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((item) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {[1, 2, 3, 4, 5].map((item) => (
             <div
               key={item}
               className="h-32 animate-pulse rounded-xl border bg-muted/40"
@@ -171,7 +193,7 @@ export default function CustomerOverviewPageContent() {
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
 
-          <Button variant="outline" onClick={fetchOrders}>
+          <Button variant="outline" onClick={handleRetry}>
             Try Again
           </Button>
         </CardContent>
@@ -188,7 +210,7 @@ export default function CustomerOverviewPageContent() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {statistics.map((statistic) => {
           const Icon = statistic.icon;
 
@@ -220,6 +242,44 @@ export default function CustomerOverviewPageContent() {
         })}
       </div>
 
+      <div className="grid gap-5 lg:grid-cols-3">
+        <ChartPanel
+          title="Spending Trend"
+          description="Order totals over the last 7 days (excluding cancelled orders)"
+          className="lg:col-span-2"
+        >
+          <TrendChart
+            data={spendingTrend}
+            emptyMessage="No spending recorded in the last 7 days."
+          />
+        </ChartPanel>
+
+        <ChartPanel
+          title="Orders by Status"
+          description="Your orders by current status"
+        >
+          <DonutChart
+            segments={orderStatusSegments}
+            centerLabel="Orders"
+            formatValue={(value) =>
+              `${value} ${value === 1 ? "order" : "orders"}`
+            }
+            emptyMessage="No orders yet."
+          />
+        </ChartPanel>
+      </div>
+
+      <ChartPanel
+        title="Top Stores"
+        description="Where you have spent the most (excluding cancelled orders)"
+      >
+        <HorizontalBarChart
+          data={topStores}
+          formatValue={formatCurrency}
+          emptyMessage="No store spending yet."
+        />
+      </ChartPanel>
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <div>
@@ -229,11 +289,9 @@ export default function CustomerOverviewPageContent() {
             </p>
           </div>
 
-          <Button variant="outline" size="sm">
-            <Link href="/dashboard/customer/orders">
-              View All
-              <ArrowRight className="ml-2 size-4" />
-            </Link>
+          <Button variant="outline" size="sm" render={<Link href="/dashboard/customer/orders" />}>
+            View All
+            <ArrowRight className="ml-2 size-4" />
           </Button>
         </CardHeader>
 
@@ -250,8 +308,8 @@ export default function CustomerOverviewPageContent() {
                 Your recent orders will appear here after you place an order.
               </p>
 
-              <Button className="mt-4">
-                <Link href="/shop">Explore Products</Link>
+              <Button className="mt-4" render={<Link href="/shop" />}>
+                Explore Products
               </Button>
             </div>
           ) : (

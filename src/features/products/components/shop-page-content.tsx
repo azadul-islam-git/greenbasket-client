@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ProductCard from "@/features/products/components/product-card";
 import {
   getPublicProducts,
+  getProductFilterMeta,
+  type ProductFilterMeta,
   type ProductSortOption,
 } from "@/features/products/services/product-api";
 import type { PublicProduct } from "@/features/products/types/product";
@@ -58,6 +60,16 @@ function resolveCategory(raw: string | null): string {
   return slugMatch ?? "All Products";
 }
 
+function resolvePriceInput(raw: string | null) {
+  if (!raw) return "";
+
+  const parsed = Number(raw);
+
+  if (!Number.isFinite(parsed) || parsed < 0) return "";
+
+  return String(parsed);
+}
+
 function resolveSort(raw: string | null): ProductSortOption {
   if (!raw) return "newest";
 
@@ -99,6 +111,21 @@ export default function ShopPageContent() {
   const [offersOnly, setOffersOnly] = useState(
     () => searchParams.get("offers") === "true",
   );
+  const [minPrice, setMinPrice] = useState(() =>
+    resolvePriceInput(searchParams.get("minPrice")),
+  );
+  const [maxPrice, setMaxPrice] = useState(() =>
+    resolvePriceInput(searchParams.get("maxPrice")),
+  );
+  const [inStockOnly, setInStockOnly] = useState(
+    () => searchParams.get("inStock") === "true",
+  );
+  const [storeId, setStoreId] = useState(
+    () => searchParams.get("storeId") ?? "",
+  );
+  const [storeName, setStoreName] = useState(
+    () => searchParams.get("storeName") ?? "",
+  );
   const [currentPage, setCurrentPage] = useState(() =>
     Math.max(1, Number(searchParams.get("page")) || 1),
   );
@@ -109,6 +136,7 @@ export default function ShopPageContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [filterMeta, setFilterMeta] = useState<ProductFilterMeta | null>(null);
 
   const lastPushedQueryRef = useRef<string | null>(null);
 
@@ -126,8 +154,35 @@ export default function ShopPageContent() {
     setSelectedCategory(resolveCategory(searchParams.get("category")));
     setSortOption(resolveSort(searchParams.get("sort")));
     setOffersOnly(searchParams.get("offers") === "true");
+    setMinPrice(resolvePriceInput(searchParams.get("minPrice")));
+    setMaxPrice(resolvePriceInput(searchParams.get("maxPrice")));
+    setInStockOnly(searchParams.get("inStock") === "true");
+    setStoreId(searchParams.get("storeId") ?? "");
+    setStoreName(searchParams.get("storeName") ?? "");
     setCurrentPage(Math.max(1, Number(searchParams.get("page")) || 1));
   }, [searchParams]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadFilterMeta() {
+      try {
+        const meta = await getProductFilterMeta();
+
+        if (isMounted) {
+          setFilterMeta(meta);
+        }
+      } catch {
+        // Filter metadata is optional; the shop still works without bounds.
+      }
+    }
+
+    loadFilterMeta();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const syncUrl = useCallback(
     (next: {
@@ -135,10 +190,17 @@ export default function ShopPageContent() {
       category: string;
       sort: ProductSortOption;
       offers: boolean;
+      minPrice: string;
+      maxPrice: string;
+      inStock: boolean;
+      storeId: string;
+      storeName: string;
       page: number;
     }) => {
       const params = new URLSearchParams();
       const trimmedQuery = next.q.trim();
+      const trimmedMinPrice = next.minPrice.trim();
+      const trimmedMaxPrice = next.maxPrice.trim();
 
       if (trimmedQuery) params.set("q", trimmedQuery);
       if (next.category !== "All Products") {
@@ -146,6 +208,15 @@ export default function ShopPageContent() {
       }
       if (next.sort !== "newest") params.set("sort", next.sort);
       if (next.offers) params.set("offers", "true");
+      if (trimmedMinPrice) params.set("minPrice", trimmedMinPrice);
+      if (trimmedMaxPrice) params.set("maxPrice", trimmedMaxPrice);
+      if (next.inStock) params.set("inStock", "true");
+      if (next.storeId) {
+        params.set("storeId", next.storeId);
+        if (next.storeName.trim()) {
+          params.set("storeName", next.storeName.trim());
+        }
+      }
       if (next.page > 1) params.set("page", String(next.page));
 
       const queryString = params.toString();
@@ -166,12 +237,27 @@ export default function ShopPageContent() {
         setIsLoading(true);
         setError("");
 
+        const parsedMinPrice =
+          minPrice.trim() === "" ? undefined : Number(minPrice);
+        const parsedMaxPrice =
+          maxPrice.trim() === "" ? undefined : Number(maxPrice);
+
         const result = await getPublicProducts({
           page: currentPage,
           limit: PRODUCTS_PER_PAGE,
           search: searchQuery,
           category: selectedCategory === "All Products" ? "" : selectedCategory,
           offers: offersOnly,
+          minPrice:
+            parsedMinPrice !== undefined && Number.isFinite(parsedMinPrice)
+              ? parsedMinPrice
+              : undefined,
+          maxPrice:
+            parsedMaxPrice !== undefined && Number.isFinite(parsedMaxPrice)
+              ? parsedMaxPrice
+              : undefined,
+          inStock: inStockOnly,
+          storeId,
           sort: sortOption,
         });
 
@@ -209,43 +295,71 @@ export default function ShopPageContent() {
     selectedCategory,
     sortOption,
     offersOnly,
+    minPrice,
+    maxPrice,
+    inStockOnly,
+    storeId,
     reloadKey,
   ]);
+
+  const syncCurrentFilters = useCallback(
+    (overrides: Partial<{
+      q: string;
+      category: string;
+      sort: ProductSortOption;
+      offers: boolean;
+      minPrice: string;
+      maxPrice: string;
+      inStock: boolean;
+      storeId: string;
+      storeName: string;
+      page: number;
+    }> = {}) => {
+      syncUrl({
+        q: searchQuery,
+        category: selectedCategory,
+        sort: sortOption,
+        offers: offersOnly,
+        minPrice,
+        maxPrice,
+        inStock: inStockOnly,
+        storeId,
+        storeName,
+        page: currentPage,
+        ...overrides,
+      });
+    },
+    [
+      currentPage,
+      maxPrice,
+      minPrice,
+      offersOnly,
+      searchQuery,
+      selectedCategory,
+      sortOption,
+      storeId,
+      storeName,
+      inStockOnly,
+      syncUrl,
+    ],
+  );
 
   const handleSearch = (value: string) => {
     setSearchQuery(value);
     setCurrentPage(1);
-    syncUrl({
-      q: value,
-      category: selectedCategory,
-      sort: sortOption,
-      offers: offersOnly,
-      page: 1,
-    });
+    syncCurrentFilters({ q: value, page: 1 });
   };
 
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
     setCurrentPage(1);
-    syncUrl({
-      q: searchQuery,
-      category,
-      sort: sortOption,
-      offers: offersOnly,
-      page: 1,
-    });
+    syncCurrentFilters({ category, page: 1 });
   };
 
   const handleSortChange = (value: ProductSortOption) => {
     setSortOption(value);
     setCurrentPage(1);
-    syncUrl({
-      q: searchQuery,
-      category: selectedCategory,
-      sort: value,
-      offers: offersOnly,
-      page: 1,
-    });
+    syncCurrentFilters({ sort: value, page: 1 });
   };
 
   const handleOffersToggle = () => {
@@ -253,24 +367,47 @@ export default function ShopPageContent() {
 
     setOffersOnly(nextOffers);
     setCurrentPage(1);
-    syncUrl({
-      q: searchQuery,
-      category: selectedCategory,
-      sort: sortOption,
-      offers: nextOffers,
-      page: 1,
-    });
+    syncCurrentFilters({ offers: nextOffers, page: 1 });
+  };
+
+  const handlePriceChange = (
+    type: "min" | "max",
+    value: string,
+  ) => {
+    if (value !== "" && !/^\d*\.?\d*$/.test(value)) {
+      return;
+    }
+
+    if (type === "min") {
+      setMinPrice(value);
+      setCurrentPage(1);
+      syncCurrentFilters({ minPrice: value, page: 1 });
+      return;
+    }
+
+    setMaxPrice(value);
+    setCurrentPage(1);
+    syncCurrentFilters({ maxPrice: value, page: 1 });
+  };
+
+  const handleInStockToggle = () => {
+    const nextInStock = !inStockOnly;
+
+    setInStockOnly(nextInStock);
+    setCurrentPage(1);
+    syncCurrentFilters({ inStock: nextInStock, page: 1 });
+  };
+
+  const handleClearStore = () => {
+    setStoreId("");
+    setStoreName("");
+    setCurrentPage(1);
+    syncCurrentFilters({ storeId: "", storeName: "", page: 1 });
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    syncUrl({
-      q: searchQuery,
-      category: selectedCategory,
-      sort: sortOption,
-      offers: offersOnly,
-      page,
-    });
+    syncCurrentFilters({ page });
   };
 
   const handleClearFilters = () => {
@@ -278,12 +415,22 @@ export default function ShopPageContent() {
     setSelectedCategory("All Products");
     setSortOption("newest");
     setOffersOnly(false);
+    setMinPrice("");
+    setMaxPrice("");
+    setInStockOnly(false);
+    setStoreId("");
+    setStoreName("");
     setCurrentPage(1);
-    syncUrl({
+    syncCurrentFilters({
       q: "",
       category: "All Products",
       sort: "newest",
       offers: false,
+      minPrice: "",
+      maxPrice: "",
+      inStock: false,
+      storeId: "",
+      storeName: "",
       page: 1,
     });
   };
@@ -292,13 +439,19 @@ export default function ShopPageContent() {
     searchQuery.trim() !== "" ||
     selectedCategory !== "All Products" ||
     offersOnly ||
+    minPrice.trim() !== "" ||
+    maxPrice.trim() !== "" ||
+    inStockOnly ||
+    storeId !== "" ||
     sortOption !== "newest";
 
-  const heading = offersOnly
-    ? "Special Offers"
-    : selectedCategory === "All Products"
-      ? "All Products"
-      : selectedCategory;
+  const heading = storeId
+    ? storeName || "Store Products"
+    : offersOnly
+      ? "Special Offers"
+      : selectedCategory === "All Products"
+        ? "All Products"
+        : selectedCategory;
 
   return (
     <section className="min-h-screen bg-background">
@@ -331,7 +484,7 @@ export default function ShopPageContent() {
         </div>
 
         {/* Mobile Categories */}
-        <div className="mb-8 flex gap-2 overflow-x-auto pb-2 md:hidden">
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-2 md:hidden">
           {categories.map((category) => (
             <button
               key={category}
@@ -357,6 +510,49 @@ export default function ShopPageContent() {
             <Tag className="size-3.5" />
             On Offer
           </button>
+        </div>
+
+        {/* Mobile Price & Availability Filters */}
+        <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3 md:hidden">
+          <Input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            value={minPrice}
+            onChange={(event) => handlePriceChange("min", event.target.value)}
+            placeholder={
+              filterMeta ? `Min ৳${filterMeta.priceRange.min}` : "Min price"
+            }
+            aria-label="Minimum price"
+            className="h-10 min-w-24 flex-1 rounded-lg"
+          />
+
+          <span className="text-sm text-muted-foreground">to</span>
+
+          <Input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            value={maxPrice}
+            onChange={(event) => handlePriceChange("max", event.target.value)}
+            placeholder={
+              filterMeta ? `Max ৳${filterMeta.priceRange.max}` : "Max price"
+            }
+            aria-label="Maximum price"
+            className="h-10 min-w-24 flex-1 rounded-lg"
+          />
+
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={inStockOnly}
+              onChange={handleInStockToggle}
+              className="size-4 accent-primary"
+            />
+            In stock
+          </label>
         </div>
 
         <div className="grid grid-cols-1 gap-8 md:grid-cols-[220px_1fr] lg:grid-cols-[250px_1fr]">
@@ -407,21 +603,89 @@ export default function ShopPageContent() {
 
               <div className="border-t border-border" />
 
-              {/* Offers Filter */}
+              {/* Price Range */}
               <div>
                 <h2 className="mb-4 text-base font-bold text-foreground">
-                  Deals
+                  Price Range
                 </h2>
 
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={offersOnly}
-                    onChange={handleOffersToggle}
-                    className="size-4 accent-primary"
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={minPrice}
+                    onChange={(event) =>
+                      handlePriceChange("min", event.target.value)
+                    }
+                    placeholder={
+                      filterMeta
+                        ? `৳${filterMeta.priceRange.min}`
+                        : "Min"
+                    }
+                    aria-label="Minimum price"
+                    className="h-10 rounded-lg"
                   />
-                  Discounted products only
-                </label>
+
+                  <span className="text-sm text-muted-foreground">–</span>
+
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={maxPrice}
+                    onChange={(event) =>
+                      handlePriceChange("max", event.target.value)
+                    }
+                    placeholder={
+                      filterMeta
+                        ? `৳${filterMeta.priceRange.max}`
+                        : "Max"
+                    }
+                    aria-label="Maximum price"
+                    className="h-10 rounded-lg"
+                  />
+                </div>
+
+                {filterMeta && filterMeta.priceRange.max > 0 && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Available range: ৳{filterMeta.priceRange.min} – ৳
+                    {filterMeta.priceRange.max}
+                  </p>
+                )}
+              </div>
+
+              <div className="border-t border-border" />
+
+              {/* Offers & Availability Filters */}
+              <div>
+                <h2 className="mb-4 text-base font-bold text-foreground">
+                  Deals & Availability
+                </h2>
+
+                <div className="space-y-1">
+                  <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={offersOnly}
+                      onChange={handleOffersToggle}
+                      className="size-4 accent-primary"
+                    />
+                    Discounted products only
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={inStockOnly}
+                      onChange={handleInStockToggle}
+                      className="size-4 accent-primary"
+                    />
+                    In stock only
+                  </label>
+                </div>
               </div>
 
               {hasActiveFilters && (
@@ -456,6 +720,25 @@ export default function ShopPageContent() {
                         totalProducts === 1 ? "product" : "products"
                       }`}
                 </p>
+
+                {storeId && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>
+                      Filtered by store:
+                      <span className="ml-1 font-semibold text-foreground">
+                        {storeName || "Selected store"}
+                      </span>
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={handleClearStore}
+                      className="font-semibold text-primary hover:underline"
+                    >
+                      Clear store
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Sorting */}
